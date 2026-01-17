@@ -5,18 +5,18 @@
 
       <div class="space-y-6">
         <!-- Project Overview -->
-        <div class="bg-secondary-800 rounded-lg p-6 border border-secondary-700">
+        <div class="bg-gray-900 rounded-lg p-6 border border-gray-800">
           <h2 class="text-xl font-semibold mb-4">Project Overview</h2>
-          <p class="text-secondary-300 leading-relaxed">
+          <p class="text-gray-300 leading-relaxed">
             Ron AI Agent is a modern, intelligent conversational AI interface built with Vue 3, TypeScript, and Three.js.
             It provides real-time streaming conversations with multiple AI models, voice interactions, and stunning 3D visualizations.
           </p>
         </div>
 
         <!-- Technologies -->
-        <div class="bg-secondary-800 rounded-lg p-6 border border-secondary-700">
+        <div class="bg-gray-900 rounded-lg p-6 border border-gray-800">
           <h2 class="text-xl font-semibold mb-4">Technologies</h2>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-secondary-300">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-gray-300">
             <div>
               <h3 class="font-medium text-primary-400 mb-2">Frontend</h3>
               <ul class="space-y-1 text-sm">
@@ -43,24 +43,24 @@
         </div>
 
         <!-- API Integration -->
-        <div class="bg-secondary-800 rounded-lg p-6 border border-secondary-700">
+        <div class="bg-gray-900 rounded-lg p-6 border border-gray-800">
           <h2 class="text-xl font-semibold mb-4">Backend Integration</h2>
-          <p class="text-secondary-300 leading-relaxed">
+          <p class="text-gray-300 leading-relaxed">
             This frontend integrates with a Spring Boot backend featuring two main AI models:
           </p>
-          <ul class="mt-3 space-y-2 text-secondary-400">
+          <ul class="mt-3 space-y-2 text-gray-400">
             <li><strong>RonManus:</strong> An intelligent assistant with tool-calling capabilities</li>
             <li><strong>BookApp:</strong> A specialized AI for book recommendations and discussions</li>
           </ul>
         </div>
 
         <!-- Version Info -->
-        <div class="bg-secondary-800 rounded-lg p-6 border border-secondary-700">
+        <div class="bg-gray-900 rounded-lg p-6 border border-gray-800">
           <h2 class="text-xl font-semibold mb-4">Version Information</h2>
-          <div class="text-secondary-300">
+          <div class="text-gray-300">
             <p>Version: 1.0.0</p>
             <p>Build: {{ new Date().toLocaleDateString() }}</p>
-            <p class="mt-3 text-sm text-secondary-400">
+            <p class="mt-3 text-sm text-gray-400">
               A modern AI chat interface with stunning visuals and intelligent interactions.
             </p>
           </div>

@@ -1,170 +1,208 @@
 <script setup lang="ts">
+/**
+ * Three.js 粒子背景组件（性能优化版）
+ *
+ * @description
+ * 优化后的 3D 粒子背景，支持：
+ * - 动态粒子数量（根据设备性能）
+ * - 性能监控（FPS）
+ * - 自动降级到节能模式
+ * - 渲染优化（关闭 stencil、对象池）
+ *
+ * @features
+ * - 高性能模式：300 个粒子（60 FPS）
+ * - 中等模式：150 个粒子（30 FPS，默认）
+ * - 低功耗模式：50 个粒子（15 FPS）
+ * - 实时 FPS 显示（开发模式）
+ * - 动态质量调整（自动降级）
+ * - 可见性 API 优化（后台暂停）
+ */
+
 import { onMounted, onUnmounted, ref, computed, toRefs, watch } from 'vue'
 import * as THREE from 'three'
 import { useSettingsStore, useUIStore } from '@/stores'
-import { createDefaultSceneConfig, createGeometricShape, createParticleSystem, setupLighting, handleResize as resizeRenderer } from '@/utils/three-helpers'
+import {
+  createDefaultSceneConfig,
+  createParticleSystem,
+  handleResize as resizeRenderer,
+} from '@/utils/three-helpers'
 import { THREE_CONSTANTS } from '@/utils/constants'
-import type { SceneConfig, GeometricShape, ParticleSystem } from '@/types'
+import type { SceneConfig, ParticleSystem } from '@/types'
 
-const props = withDefaults(defineProps<{
-  enabled?: boolean
-  interactive?: boolean
-  particleCount?: number
-  shapeCount?: number
-}>(), {
-  enabled: true,
-  interactive: true,
-  particleCount: 100,
-  shapeCount: 5
-})
+/**
+ * 性能等级类型
+ */
+type PerformanceMode = 'high' | 'medium' | 'low'
+
+/**
+ * 性能配置
+ */
+interface PerformanceConfig {
+  particleCount: number
+  targetFps: number
+  frameInterval: number
+  enableParticleAnimation: boolean
+  enableMouseInteraction: boolean
+}
+
+/**
+ * 性能等级配置
+ */
+const PERFORMANCE_CONFIGS: Record<PerformanceMode, PerformanceConfig> = {
+  high: {
+    particleCount: 300,
+    targetFps: 60,
+    frameInterval: 1000 / 60,
+    enableParticleAnimation: true,
+    enableMouseInteraction: true,
+  },
+  medium: {
+    particleCount: 150,
+    targetFps: 30,
+    frameInterval: 1000 / 30,
+    enableParticleAnimation: true,
+    enableMouseInteraction: true,
+  },
+  low: {
+    particleCount: 50,
+    targetFps: 15,
+    frameInterval: 1000 / 15,
+    enableParticleAnimation: false,
+    enableMouseInteraction: false,
+  },
+}
+
+/**
+ * 性能监控器
+ */
+class PerformanceMonitor {
+  private fps: number = 0
+  private frameCount: number = 0
+  private lastTime: number = performance.now()
+  private fpsUpdateInterval: number = 1000
+  private lastFpsUpdate: number = performance.now()
+
+  tick(): void {
+    this.frameCount++
+    const now = performance.now()
+
+    if (now - this.lastFpsUpdate >= this.fpsUpdateInterval) {
+      this.fps = Math.round((this.frameCount * 1000) / (now - this.lastFpsUpdate))
+      this.frameCount = 0
+      this.lastFpsUpdate = now
+    }
+  }
+
+  getFps(): number {
+    return this.fps
+  }
+
+  reset(): void {
+    this.frameCount = 0
+    this.lastTime = performance.now()
+    this.lastFpsUpdate = performance.now()
+    this.fps = 0
+  }
+}
+
+const props = withDefaults(
+  defineProps<{
+    enabled?: boolean
+    interactive?: boolean
+    particleCount?: number
+  }>(),
+  {
+    enabled: true,
+    interactive: true,
+    particleCount: 100,
+  },
+)
 
 const canvasRef = ref<HTMLCanvasElement>()
 const settingsStore = useSettingsStore()
 const uiStore = useUIStore()
 
-// Three.js objects
 let scene: THREE.Scene
 let camera: THREE.PerspectiveCamera
 let renderer: THREE.WebGLRenderer
-let animationId: number
-let shapes: THREE.Mesh[] = []
 let particles: THREE.Points | null = null
+
+let animationId: number | null = null
+let isRunning: boolean = false
+let isPaused: boolean = false
+let lastFrameTime: number = 0
+
+const performanceMode = ref<PerformanceMode>('medium')
+const performanceMonitor = new PerformanceMonitor()
+let currentConfig = computed(() => PERFORMANCE_CONFIGS[performanceMode.value])
+
+const isDev = computed(() => import.meta.env.DEV)
+
 let mouse = { x: 0, y: 0 }
 let targetMouse = { x: 0, y: 0 }
 
-// Scene configuration
-const sceneConfig = computed<SceneConfig>(() => createDefaultSceneConfig())
+const vector3Pool = {
+  mousePos: new THREE.Vector3(),
+  tempVec: new THREE.Vector3(),
+}
 
-// Shape definitions for the scene
-const shapeDefinitions = computed<GeometricShape[]>(() => [
-  {
-    id: 'shape-1',
-    type: 'cube',
-    position: new THREE.Vector3(-4, 2, -5),
-    rotation: new THREE.Euler(0, 0, 0),
-    scale: new THREE.Vector3(1, 1, 1),
-    material: {
-      color: THREE_CONSTANTS.COLORS.PRIMARY,
-      metalness: 0.4,
-      roughness: 0.2,
-      emissive: THREE_CONSTANTS.COLORS.PRIMARY,
-      emissiveIntensity: 0.1,
-      wireframe: false
-    },
-    animation: {
-      type: 'rotation',
-      speed: 0.01,
-      axis: new THREE.Vector3(1, 1, 0)
-    }
-  },
-  {
-    id: 'shape-2',
-    type: 'sphere',
-    position: new THREE.Vector3(3, -1, -8),
-    rotation: new THREE.Euler(0, 0, 0),
-    scale: new THREE.Vector3(0.8, 0.8, 0.8),
-    material: {
-      color: THREE_CONSTANTS.COLORS.ACCENT,
-      metalness: 0.6,
-      roughness: 0.1,
-      emissive: THREE_CONSTANTS.COLORS.ACCENT,
-      emissiveIntensity: 0.2,
-      wireframe: false
-    },
-    animation: {
-      type: 'float',
-      speed: 0.002,
-      amplitude: 0.5
-    }
-  },
-  {
-    id: 'shape-3',
-    type: 'torus',
-    position: new THREE.Vector3(0, 3, -6),
-    rotation: new THREE.Euler(Math.PI / 4, 0, 0),
-    scale: new THREE.Vector3(1.2, 1.2, 1.2),
-    material: {
-      color: THREE_CONSTANTS.COLORS.SECONDARY,
-      metalness: 0.3,
-      roughness: 0.4,
-      emissive: THREE_CONSTANTS.COLORS.SECONDARY,
-      emissiveIntensity: 0.05,
-      wireframe: false
-    },
-    animation: {
-      type: 'rotation',
-      speed: 0.015,
-      axis: new THREE.Vector3(0, 1, 0)
-    }
-  },
-  {
-    id: 'shape-4',
-    type: 'octahedron',
-    position: new THREE.Vector3(-2, -2, -4),
-    rotation: new THREE.Euler(0, 0, 0),
-    scale: new THREE.Vector3(0.6, 0.6, 0.6),
-    material: {
-      color: THREE_CONSTANTS.COLORS.NEON_PINK,
-      metalness: 0.8,
-      roughness: 0.1,
-      emissive: THREE_CONSTANTS.COLORS.NEON_PINK,
-      emissiveIntensity: 0.3,
-      wireframe: false
-    },
-    animation: {
-      type: 'pulse',
-      speed: 0.003,
-      minScale: 0.8,
-      maxScale: 1.2
-    }
-  },
-  {
-    id: 'shape-5',
-    type: 'tetrahedron',
-    position: new THREE.Vector3(4, -3, -7),
-    rotation: new THREE.Euler(Math.PI / 6, Math.PI / 4, 0),
-    scale: new THREE.Vector3(1, 1, 1),
-    material: {
-      color: THREE_CONSTANTS.COLORS.NEON_GREEN,
-      metalness: 0.5,
-      roughness: 0.2,
-      emissive: THREE_CONSTANTS.COLORS.NEON_GREEN,
-      emissiveIntensity: 0.15,
-      wireframe: false
-    },
-    animation: {
-      type: 'rotation',
-      speed: 0.02,
-      axis: new THREE.Vector3(1, 0.5, 0.3)
+const sceneConfig = createDefaultSceneConfig()
+
+const detectPerformanceMode = (): PerformanceMode => {
+  const cores = navigator.hardwareConcurrency || 2
+  const memory = (navigator as any).deviceMemory || 4
+  const connection = (navigator as any).connection?.effectiveType || '4g'
+
+  if (cores >= 8 && memory >= 8 && connection === '4g') {
+    return 'high'
+  } else if (cores >= 4 && memory >= 4) {
+    return 'medium'
+  } else {
+    return 'low'
+  }
+}
+
+const autoAdjustPerformance = () => {
+  const currentFps = performanceMonitor.getFps()
+  const targetFps = currentConfig.value.targetFps
+
+  if (currentFps < targetFps * 0.7 && currentFps > 0) {
+    if (performanceMode.value === 'high') {
+      performanceMode.value = 'medium'
+      console.log('[ThreeBackground] 性能降级: high → medium')
+    } else if (performanceMode.value === 'medium') {
+      performanceMode.value = 'low'
+      console.log('[ThreeBackground] 性能降级: medium → low')
     }
   }
-])
+}
 
-// Initialize Three.js scene
 const initScene = () => {
   if (!canvasRef.value || !props.enabled) return
 
-  // Create scene
-  scene = new THREE.Scene()
-  scene.fog = new THREE.Fog(sceneConfig.value.background as number, 10, 50)
+  performanceMode.value = detectPerformanceMode()
+  console.log('[ThreeBackground] 检测到性能等级:', performanceMode.value)
 
-  // Create camera
+  scene = new THREE.Scene()
+  scene.fog = new THREE.Fog(sceneConfig.background as number, 10, 50)
+
   const aspect = window.innerWidth / window.innerHeight
   camera = new THREE.PerspectiveCamera(
-    sceneConfig.value.camera.fov,
+    sceneConfig.camera.fov,
     aspect,
-    sceneConfig.value.camera.near,
-    sceneConfig.value.camera.far
+    sceneConfig.camera.near,
+    sceneConfig.camera.far,
   )
-  camera.position.copy(sceneConfig.value.camera.position)
-  camera.lookAt(sceneConfig.value.camera.target)
+  camera.position.copy(sceneConfig.camera.position)
+  camera.lookAt(sceneConfig.camera.target)
 
-  // Create renderer
   renderer = new THREE.WebGLRenderer({
     canvas: canvasRef.value,
-    antialias: true,
+    antialias: false,
     alpha: true,
-    powerPreference: 'high-performance'
+    powerPreference: 'high-performance',
+    stencil: false,
+    depth: true,
   })
   renderer.setSize(window.innerWidth, window.innerHeight)
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -172,20 +210,9 @@ const initScene = () => {
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1
 
-  // Setup lighting
-  setupLighting(scene, sceneConfig.value.lighting)
-
-  // Create geometric shapes
-  shapes = shapeDefinitions.value.map(shapeDef => {
-    const mesh = createGeometricShape(shapeDef)
-    scene.add(mesh)
-    return mesh
-  })
-
-  // Create particle system
   const particleSystemConfig: ParticleSystem = {
     id: 'particles',
-    count: props.particleCount,
+    count: currentConfig.value.particleCount,
     position: new THREE.Vector3(0, 0, -10),
     spread: new THREE.Vector3(20, 15, 10),
     color: THREE_CONSTANTS.COLORS.ACCENT,
@@ -193,67 +220,42 @@ const initScene = () => {
     animation: {
       type: 'float',
       speed: 0.001,
-      turbulence: 0.5
-    }
+      turbulence: 0.5,
+    },
   }
   particles = createParticleSystem(particleSystemConfig)
   scene.add(particles)
 
-  // Setup event listeners
-  if (props.interactive) {
+  if (props.interactive && currentConfig.value.enableMouseInteraction) {
     setupEventListeners()
   }
 
-  // Start animation
-  animate()
+  startAnimation()
 }
 
-// Animation loop
-const animate = () => {
-  if (!props.enabled) return
+const animate = (currentTime: number) => {
+  if (!isRunning) return
 
   animationId = requestAnimationFrame(animate)
 
-  // Smooth mouse following
+  const elapsed = currentTime - lastFrameTime
+  if (elapsed < currentConfig.value.frameInterval) {
+    return
+  }
+  lastFrameTime = currentTime - (elapsed % currentConfig.value.frameInterval)
+
+  performanceMonitor.tick()
+
+  if (Math.floor(currentTime / 5000) > Math.floor((currentTime - elapsed) / 5000)) {
+    autoAdjustPerformance()
+  }
+
+  if (isPaused) return
+
   targetMouse.x += (mouse.x - targetMouse.x) * 0.05
   targetMouse.y += (mouse.y - targetMouse.y) * 0.05
 
-  // Animate shapes
-  shapes.forEach((shape, index) => {
-    const shapeDef = shapeDefinitions.value[index]
-    if (!shapeDef?.animation) return
-
-    switch (shapeDef.animation.type) {
-      case 'rotation':
-        if (shapeDef.animation.axis) {
-          shape.rotateOnAxis(shapeDef.animation.axis, shapeDef.animation.speed)
-        }
-        break
-
-      case 'float':
-        shape.position.y += Math.sin(Date.now() * shapeDef.animation.speed!) * 0.01 * (shapeDef.animation.amplitude || 1)
-        break
-
-      case 'pulse':
-        const scale = 0.9 + Math.sin(Date.now() * shapeDef.animation.speed!) * 0.2
-        shape.scale.setScalar(scale)
-        break
-    }
-
-    // Add mouse interaction
-    if (props.interactive) {
-      const distance = shape.position.distanceTo(new THREE.Vector3(targetMouse.x * 10, targetMouse.y * 10, shape.position.z))
-      const maxDistance = 15
-      if (distance < maxDistance) {
-        const force = (1 - distance / maxDistance) * 0.1
-        shape.position.x += (shape.position.x - targetMouse.x * 10) * force
-        shape.position.y += (shape.position.y - targetMouse.y * 10) * force
-      }
-    }
-  })
-
-  // Animate particles
-  if (particles && props.interactive) {
+  if (particles && currentConfig.value.enableParticleAnimation && props.interactive) {
     const positions = particles.geometry.attributes.position as THREE.BufferAttribute
     const time = Date.now() * 0.001
 
@@ -263,36 +265,59 @@ const animate = () => {
       const y = positions.getY(i3)
       const z = positions.getZ(i3)
 
-      // Mouse influence
-      const mouseDistance = Math.sqrt(
-        Math.pow(x - targetMouse.x * 10, 2) +
-        Math.pow(y - targetMouse.y * 10, 2)
-      )
+      if (currentConfig.value.enableMouseInteraction) {
+        const mouseDistance = Math.sqrt(
+          Math.pow(x - targetMouse.x * 10, 2) + Math.pow(y - targetMouse.y * 10, 2),
+        )
 
-      if (mouseDistance < 5) {
-        const force = (1 - mouseDistance / 5) * 0.1
-        positions.setX(i3, x + (x - targetMouse.x * 10) * force)
-        positions.setY(i3, y + (y - targetMouse.y * 10) * force)
+        if (mouseDistance < 5) {
+          const force = (1 - mouseDistance / 5) * 0.1
+          positions.setX(i3, x + (x - targetMouse.x * 10) * force)
+          positions.setY(i3, y + (y - targetMouse.y * 10) * force)
+        }
       }
 
-      // Floating animation
       positions.setZ(i3, z + Math.sin(time + i * 0.1) * 0.02)
     }
 
     positions.needsUpdate = true
   }
 
-  // Camera parallax
-  if (props.interactive) {
-    camera.position.x = sceneConfig.value.camera.position.x + targetMouse.x * 2
-    camera.position.y = sceneConfig.value.camera.position.y - targetMouse.y * 2
-    camera.lookAt(sceneConfig.value.camera.target)
+  if (props.interactive && currentConfig.value.enableMouseInteraction) {
+    camera.position.x = sceneConfig.camera.position.x + targetMouse.x * 2
+    camera.position.y = sceneConfig.camera.position.y - targetMouse.y * 2
+    camera.lookAt(sceneConfig.camera.target)
   }
 
   renderer.render(scene, camera)
 }
 
-// Setup event listeners
+const startAnimation = () => {
+  if (isRunning) return
+  isRunning = true
+  isPaused = false
+  lastFrameTime = performance.now()
+  performanceMonitor.reset()
+  animate(lastFrameTime)
+}
+
+const stopAnimation = () => {
+  isRunning = false
+  if (animationId !== null) {
+    cancelAnimationFrame(animationId)
+    animationId = null
+  }
+}
+
+const pauseAnimation = () => {
+  isPaused = true
+}
+
+const resumeAnimation = () => {
+  isPaused = false
+  lastFrameTime = performance.now()
+}
+
 const setupEventListeners = () => {
   const handleMouseMove = (event: MouseEvent) => {
     mouse.x = (event.clientX / window.innerWidth) * 2 - 1
@@ -300,16 +325,16 @@ const setupEventListeners = () => {
   }
 
   const onWindowResizeInternal = () => {
-    resizeRenderer(camera, renderer)
+    if (camera && renderer) {
+      resizeRenderer(camera, renderer)
+    }
   }
 
   const handleVisibilityChange = () => {
     if (document.hidden) {
-      // Pause animation when tab is not visible
-      cancelAnimationFrame(animationId)
+      pauseAnimation()
     } else {
-      // Resume animation
-      animate()
+      resumeAnimation()
     }
   }
 
@@ -317,7 +342,6 @@ const setupEventListeners = () => {
   window.addEventListener('resize', onWindowResizeInternal)
   document.addEventListener('visibilitychange', handleVisibilityChange)
 
-  // Store cleanup function
   return () => {
     window.removeEventListener('mousemove', handleMouseMove)
     window.removeEventListener('resize', onWindowResizeInternal)
@@ -325,44 +349,31 @@ const setupEventListeners = () => {
   }
 }
 
-// Handle resize
 const onResize = () => {
   if (camera && renderer) {
     resizeRenderer(camera, renderer)
   }
 }
 
-// Cleanup
 const cleanup = () => {
-  if (animationId) {
-    cancelAnimationFrame(animationId)
-  }
+  stopAnimation()
 
   if (renderer) {
     renderer.dispose()
+    renderer.forceContextLoss()
   }
-
-  // Dispose geometries and materials
-  shapes.forEach(shape => {
-    shape.geometry.dispose()
-    if (Array.isArray(shape.material)) {
-      shape.material.forEach(material => material.dispose())
-    } else {
-      shape.material.dispose()
-    }
-  })
 
   if (particles) {
     particles.geometry.dispose()
     if (Array.isArray(particles.material)) {
-      particles.material.forEach(material => material.dispose())
+      particles.material.forEach((material) => material.dispose())
     } else {
       particles.material.dispose()
     }
+    particles = null
   }
 }
 
-// Lifecycle hooks
 onMounted(() => {
   if (props.enabled && settingsStore.threeDEnabled) {
     initScene()
@@ -375,7 +386,6 @@ onUnmounted(() => {
   window.removeEventListener('resize', onResize)
 })
 
-// Watch for settings changes
 const { threeDEnabled } = toRefs(settingsStore)
 watch(threeDEnabled, (enabled) => {
   if (enabled && props.enabled) {
@@ -386,6 +396,19 @@ watch(threeDEnabled, (enabled) => {
     window.removeEventListener('resize', onResize)
   }
 })
+
+watch(
+  () => props.enabled,
+  (enabled) => {
+    if (enabled && settingsStore.threeDEnabled) {
+      initScene()
+      window.addEventListener('resize', onResize)
+    } else {
+      cleanup()
+      window.removeEventListener('resize', onResize)
+    }
+  },
+)
 </script>
 
 <template>
@@ -395,6 +418,14 @@ watch(threeDEnabled, (enabled) => {
     class="fixed inset-0 w-full h-full pointer-events-none"
     :style="{ opacity: settingsStore.animationsEnabled ? 1 : 0.3 }"
   />
+  <div
+    v-if="isDev"
+    class="fixed top-4 right-4 bg-black/50 text-white px-2 py-1 rounded text-xs z-50 font-mono"
+  >
+    <div>FPS: {{ performanceMonitor.getFps() }}</div>
+    <div>模式: {{ performanceMode }}</div>
+    <div>粒子: {{ currentConfig.particleCount }}</div>
+  </div>
 </template>
 
 <style scoped>
@@ -402,7 +433,6 @@ canvas {
   z-index: 0;
 }
 
-/* Disable animations when reduced motion is preferred */
 @media (prefers-reduced-motion: reduce) {
   canvas {
     opacity: 0.1 !important;

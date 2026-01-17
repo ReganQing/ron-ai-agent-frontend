@@ -48,16 +48,16 @@ const navigateTo = (path: string) => {
 
 // Keyboard shortcuts
 const keyboardShortcuts = [
-  { key: 'Ctrl+K', description: 'Command palette' },
-  { key: 'Ctrl+/', description: 'Toggle sidebar' },
-  { key: 'Ctrl+,', description: 'Settings' },
-  { key: 'Esc', description: 'Close modals' },
-  { key: 'F11', description: 'Fullscreen' }
+  { key: 'Ctrl+K', description: '命令面板' },
+  { key: 'Ctrl+/', description: '切换侧边栏' },
+  { key: 'Ctrl+,', description: '设置' },
+  { key: 'Esc', description: '关闭模态框' },
+  { key: 'F11', description: '全屏' }
 ]
 </script>
 
 <template>
-  <header class="header fixed top-0 left-0 right-0 h-16 bg-secondary-800/90 backdrop-blur-md border-b border-secondary-700 z-40 transition-all duration-300">
+  <header class="header fixed top-0 left-0 right-0 h-16 bg-gray-900/90 backdrop-blur-md border-b border-gray-800 z-40 transition-all duration-300">
     <div class="flex items-center justify-between h-full px-4 lg:px-6">
       <!-- Left Section -->
       <div class="flex items-center space-x-3">
@@ -67,7 +67,7 @@ const keyboardShortcuts = [
           variant="ghost"
           size="sm"
           @click="toggleSidebar"
-          aria-label="Toggle sidebar"
+          aria-label="切换侧边栏"
         >
           <BaseIcon name="menu" class="w-5 h-5" />
         </BaseButton>
@@ -78,14 +78,14 @@ const keyboardShortcuts = [
           variant="ghost"
           size="sm"
           @click="goBack"
-          aria-label="Go back"
+          aria-label="返回"
         >
           <BaseIcon name="arrow-left" class="w-5 h-5" />
         </BaseButton>
 
         <!-- Logo -->
         <div class="flex items-center space-x-2 cursor-pointer" @click="navigateTo('/')">
-          <div class="w-8 h-8 bg-gradient-to-br from-primary-500 to-accent-500 rounded-lg flex items-center justify-center">
+          <div class="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-lg flex items-center justify-center">
             <BaseIcon name="brain" class="w-5 h-5 text-white" />
           </div>
           <span class="font-bold text-lg gradient-text hidden sm:block">Ron AI</span>
@@ -99,7 +99,7 @@ const keyboardShortcuts = [
             :class="{ 'bg-primary-600/20 text-primary-400': route.path === '/' }"
             @click="navigateTo('/')"
           >
-            Home
+            首页
           </BaseButton>
           <BaseButton
             variant="ghost"
@@ -107,7 +107,7 @@ const keyboardShortcuts = [
             :class="{ 'bg-primary-600/20 text-primary-400': isChatPage }"
             @click="navigateTo('/chat')"
           >
-            Chat
+            聊天
           </BaseButton>
           <BaseButton
             variant="ghost"
@@ -115,53 +115,53 @@ const keyboardShortcuts = [
             :class="{ 'bg-primary-600/20 text-primary-400': route.path === '/settings' }"
             @click="navigateTo('/settings')"
           >
-            Settings
+            设置
           </BaseButton>
         </nav>
       </div>
 
       <!-- Center Section (Page Title) -->
       <div v-if="!uiStore.isMobile" class="absolute left-1/2 transform -translate-x-1/2">
-        <h1 class="text-lg font-semibold text-secondary-200 truncate max-w-md">
-          {{ route.meta.title || 'Ron AI Agent' }}
+        <h1 class="text-lg font-semibold text-gray-200 truncate max-w-md">
+          {{ route.meta.title || 'Ron AI 智能助手' }}
         </h1>
       </div>
 
       <!-- Right Section -->
       <div class="flex items-center space-x-2">
         <!-- New Conversation Button (Chat Page) -->
-        <BaseTooltip content="New conversation (Ctrl+N)">
+        <BaseTooltip content="新建对话 (Ctrl+N)">
           <BaseButton
             v-if="isChatPage"
             variant="ghost"
             size="sm"
             @click="newConversation"
-            aria-label="New conversation"
+            aria-label="新建对话"
           >
             <BaseIcon name="plus" class="w-5 h-5" />
           </BaseButton>
         </BaseTooltip>
 
         <!-- Focus Mode Toggle -->
-        <BaseTooltip :content="uiStore.focusMode ? 'Exit focus mode' : 'Focus mode'">
+        <BaseTooltip :content="uiStore.focusMode ? '退出专注模式' : '专注模式'">
           <BaseButton
             variant="ghost"
             size="sm"
             @click="uiStore.setFocusMode(!uiStore.focusMode)"
             :class="{ 'text-primary-400': uiStore.focusMode }"
-            aria-label="Toggle focus mode"
+            aria-label="切换专注模式"
           >
             <BaseIcon :name="uiStore.focusMode ? 'target' : 'target'" class="w-5 h-5" />
           </BaseButton>
         </BaseTooltip>
 
         <!-- Theme Toggle -->
-        <BaseTooltip content="Toggle theme">
+        <BaseTooltip content="切换主题">
           <BaseButton
             variant="ghost"
             size="sm"
             @click="toggleTheme"
-            aria-label="Toggle theme"
+            aria-label="切换主题"
           >
             <BaseIcon
               :name="settingsStore.theme === 'dark' ? 'moon' : settingsStore.theme === 'light' ? 'sun' : 'monitor'"
@@ -171,13 +171,13 @@ const keyboardShortcuts = [
         </BaseTooltip>
 
         <!-- Notifications -->
-        <BaseTooltip content="Notifications">
+        <BaseTooltip content="通知">
           <BaseButton
             variant="ghost"
             size="sm"
-            @click="uiStore.showInfo('Notifications coming soon!')"
+            @click="uiStore.showInfo('通知功能即将推出！')"
             class="relative"
-            aria-label="Notifications"
+            aria-label="通知"
           >
             <BaseIcon name="bell" class="w-5 h-5" />
             <span
@@ -188,12 +188,12 @@ const keyboardShortcuts = [
         </BaseTooltip>
 
         <!-- Fullscreen Toggle -->
-        <BaseTooltip content="Toggle fullscreen (F11)">
+        <BaseTooltip content="切换全屏 (F11)">
           <BaseButton
             variant="ghost"
             size="sm"
             @click="toggleFullscreen"
-            aria-label="Toggle fullscreen"
+            aria-label="切换全屏"
           >
             <BaseIcon :name="uiStore.fullscreenMode ? 'minimize' : 'maximize'" class="w-5 h-5" />
           </BaseButton>
@@ -206,9 +206,9 @@ const keyboardShortcuts = [
             size="sm"
             @click="userMenuOpen = !userMenuOpen"
             class="flex items-center space-x-2"
-            aria-label="User menu"
+            aria-label="用户菜单"
           >
-            <div class="w-8 h-8 bg-gradient-to-br from-primary-500 to-accent-500 rounded-full flex items-center justify-center">
+            <div class="w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-full flex items-center justify-center">
               <BaseIcon name="user" class="w-4 h-4 text-white" />
             </div>
             <BaseIcon name="chevron-down" class="w-4 h-4" />
@@ -226,12 +226,12 @@ const keyboardShortcuts = [
           >
             <div
               v-if="userMenuOpen"
-              class="absolute right-0 mt-2 w-48 bg-secondary-800 border border-secondary-700 rounded-lg shadow-lg z-50"
+              class="absolute right-0 mt-2 w-48 bg-gray-900 border border-gray-800 rounded-lg shadow-lg z-50"
               @click.stop
             >
-              <div class="p-3 border-b border-secondary-700">
-                <p class="text-sm font-medium text-secondary-200">Guest User</p>
-                <p class="text-xs text-secondary-400">Not signed in</p>
+              <div class="p-3 border-b border-gray-800">
+                <p class="text-sm font-medium text-gray-200">访客用户</p>
+                <p class="text-xs text-gray-400">未登录</p>
               </div>
 
               <div class="p-1">
@@ -242,27 +242,27 @@ const keyboardShortcuts = [
                   @click="navigateTo('/settings')"
                 >
                   <BaseIcon name="settings" class="w-4 h-4 mr-2" />
-                  Settings
+                  设置
                 </BaseButton>
 
                 <BaseButton
                   variant="ghost"
                   size="sm"
                   class="w-full justify-start"
-                  @click="uiStore.showInfo('Help documentation coming soon!')"
+                  @click="uiStore.showInfo('帮助文档即将推出！')"
                 >
                   <BaseIcon name="help-circle" class="w-4 h-4 mr-2" />
-                  Help
+                  帮助
                 </BaseButton>
 
                 <BaseButton
                   variant="ghost"
                   size="sm"
                   class="w-full justify-start"
-                  @click="uiStore.showInfo('Keyboard shortcuts', `Shortcuts:\n${keyboardShortcuts.map(s => `${s.key} - ${s.description}`).join('\n')}`, 8000)"
+                  @click="uiStore.showInfo('键盘快捷键', `快捷键:\n${keyboardShortcuts.map(s => `${s.key} - ${s.description}`).join('\n')}`, 8000)"
                 >
                   <BaseIcon name="keyboard" class="w-4 h-4 mr-2" />
-                  Keyboard Shortcuts
+                  键盘快捷键
                 </BaseButton>
               </div>
             </div>

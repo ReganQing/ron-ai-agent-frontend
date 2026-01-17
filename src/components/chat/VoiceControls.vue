@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, readonly } from 'vue'
 import { useSettingsStore, useUIStore } from '@/stores'
-import { voiceService } from '@/services'
+import { voiceUtils } from '@/utils/voice-utils'
 import { BaseButton, BaseIcon } from '@/components/ui'
 
 interface Props {
@@ -43,7 +43,7 @@ const statusColor = computed(() => {
     case 'listening': return 'text-red-500 animate-pulse'
     case 'speaking': return 'text-green-500'
     case 'ready': return 'text-primary-400'
-    default: return 'text-secondary-400'
+    default: return 'text-gray-400'
   }
 })
 
@@ -62,8 +62,8 @@ const statusText = computed(() => {
   switch (voiceStatus.value) {
     case 'not_supported': return 'Voice not supported'
     case 'permission_denied': return 'Microphone permission denied'
-    case 'listening': return `Listening... ${Math.floor(listeningTime.value)}s`
-    case 'speaking': return 'Speaking...'
+    case 'listening': return `Listening… ${Math.floor(listeningTime.value)}s`
+    case 'speaking': return 'Speaking…'
     case 'ready': return 'Click to speak'
     default: return 'Voice ready'
   }
@@ -94,7 +94,7 @@ const startListening = async () => {
       listeningTime.value += 0.1
     }, 100)
 
-    await voiceService.startListening(
+    await voiceUtils.startListening(
       settingsStore.voiceSettings.language,
       (result) => {
         if (result.isFinal) {
@@ -133,17 +133,17 @@ const stopListening = () => {
 
   isListening.value = false
   listeningTime.value = 0
-  voiceService.stopListening()
+  voiceUtils.stopListening()
 }
 
 const stopSpeaking = () => {
-  voiceService.stopSpeaking()
+  voiceUtils.stopSpeaking()
   isSpeaking.value = false
 }
 
 const requestPermission = async () => {
   try {
-    const granted = await voiceService.requestMicrophonePermission()
+    const granted = await voiceUtils.requestMicrophonePermission()
     hasPermission.value = granted
 
     if (!granted) {
@@ -162,7 +162,7 @@ const speak = async (text: string) => {
 
   try {
     isSpeaking.value = true
-    await voiceService.speak(text, settingsStore.voiceSettings)
+    await voiceUtils.speak(text, settingsStore.voiceSettings)
   } catch (error) {
     console.error('Failed to speak text:', error)
     isSpeaking.value = false
@@ -174,7 +174,7 @@ const testVoice = async () => {
   if (!settingsStore.voiceSettings.enabled) return
 
   try {
-    await voiceService.testVoice('This is a test of the voice synthesis system.')
+    await voiceUtils.testVoice('This is a test of the voice synthesis system.')
   } catch (error) {
     uiStore.showError('Voice test failed', error instanceof Error ? error.message : 'Unknown error')
   }
@@ -221,11 +221,11 @@ const handleKeydown = (event: KeyboardEvent) => {
 // Initialize
 onMounted(async () => {
   // Check voice support
-  isSupported.value = voiceService.isVoiceSupported()
+  isSupported.value = voiceUtils.isVoiceSupported()
 
   if (isSupported.value) {
     // Check current permission status
-    const status = await voiceService.getMicrophonePermissionStatus()
+    const status = await voiceUtils.getMicrophonePermissionStatus()
     hasPermission.value = status === 'granted'
 
     // Add event listeners
@@ -327,7 +327,7 @@ defineExpose({
       variant="ghost"
       size="xs"
       @click="testVoice"
-      class="text-secondary-400 hover:text-secondary-300"
+      class="text-gray-400 hover:text-gray-300"
       aria-label="Test voice"
     >
       <BaseIcon name="volume-2" class="w-4 h-4" />

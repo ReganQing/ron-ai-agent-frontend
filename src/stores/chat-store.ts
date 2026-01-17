@@ -1,536 +1,389 @@
+/**
+ * 聊天状态管理 Store（协调层）
+ * 协调其他 Store，提供统一的聊天接口
+ * 遵循单一职责原则，作为协调层而非数据层
+ */
+
 import { defineStore } from 'pinia'
-import { ref, computed, nextTick } from 'vue'
-import type { ChatMessage, Conversation, ToolCall, LoadingState } from '@/types'
-import { generateId, storage } from '@/utils'
-import { CHAT, STORAGE } from '@/utils/constants'
-import { unifiedRequestManager } from '@/utils/unified-request-manager'
+import { computed, nextTick } from 'vue'
+import type { ChatMessage, ChatModel, LoadingState, Conversation } from '@/types'
+import { ChatError } from '@/types/chat'
+import { useConversationStore } from './conversation-store'
+import { useMessageStore } from './message-store'
+import { useStreamingStore } from './streaming-store'
+import { usePersistenceStore } from './persistence-store'
+import { getDefaultChatClient } from '@/services/chat-client'
+import { getOrCreateConversationId } from '@/utils/conversation-manager'
+import { errorHandler } from '@/utils/error-handler'
 
 export const useChatStore = defineStore('chat', () => {
-  // State
-  const conversations = ref<Map<string, Conversation>>(new Map())
-  const currentConversationId = ref<string | null>(null)
-  const isLoading = ref<LoadingState>('idle')
-  const streamingMessage = ref<string>('')
-  const activeToolCalls = ref<Map<string, ToolCall>>(new Map())
-  const error = ref<string | null>(null)
-  const currentEventSource = ref<EventSource | null>(null)
+  // 获取各个 Store
+  const conversationStore = useConversationStore()
+  const messageStore = useMessageStore()
+  const streamingStore = useStreamingStore()
+  const persistenceStore = usePersistenceStore()
 
-  // Getters
-  const currentConversation = computed(() => {
-    if (!currentConversationId.value) return null
-    return conversations.value.get(currentConversationId.value) || null
-  })
+  // 获取 ChatClient 实例
+  const chatClient = getDefaultChatClient()
 
+  // ============ 计算属性（从各个 Store 派生） ============
+
+  const currentConversationId = computed(() => conversationStore.currentConversationId)
+  const currentConversation = computed(() => conversationStore.currentConversation)
   const currentMessages = computed(() => {
-    return currentConversation.value?.messages || []
+    if (!currentConversation.value) return []
+    return messageStore.getConversationMessages(currentConversation.value)
   })
+  const allConversations = computed(() => conversationStore.allConversations)
 
-  const allConversations = computed(() => {
-    return Array.from(conversations.value.values()).sort(
-      (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime(),
-    )
-  })
-
-  const hasActiveStreaming = computed(() => {
-    const result = streamingMessage.value.length > 0
-    console.log('hasActiveStreaming check:', {
-      isLoading: isLoading.value,
-      streamingMessageLength: streamingMessage.value.length,
-      streamingMessageContent: streamingMessage.value.substring(0, 100),
-      result,
-    })
-    return result
-  })
-
+  // 向后兼容：conversations 别名
+  const conversations = computed(() => allConversations.value)
+  const isLoading = computed<LoadingState>(() => streamingStore.isLoading)
+  const streamingMessage = computed(() => streamingStore.streamingMessage)
+  const activeToolCalls = computed(() => streamingStore.activeToolCalls)
+  const error = computed(() => streamingStore.error)
+  const hasActiveStreaming = computed(() => streamingStore.hasActiveStreaming)
   const conversationTitle = computed(() => {
-    const messages = currentMessages.value
-    if (messages.length === 0) return 'New Conversation'
-
-    // Use first user message as title
-    const firstUserMessage = messages.find((m) => m.role === 'user')
-    if (firstUserMessage) {
-      return (
-        firstUserMessage.content.slice(0, 50) + (firstUserMessage.content.length > 50 ? '...' : '')
-      )
-    }
-
-    return 'New Conversation'
+    if (!currentConversation.value) return '新对话'
+    return conversationStore.getConversationTitle(currentConversation.value)
   })
 
-  // Actions
-  const createConversation = (model: 'bookApp' | 'ronManus' = 'ronManus'): string => {
-    const id = generateId()
-    const conversation: Conversation = {
-      id,
-      title: 'New Conversation',
-      messages: [],
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      model,
-      settings: {
-        voiceEnabled: true,
-        autoPlayVoice: false,
-        theme: 'dark',
-        language: 'zh-CN',
-      },
-    }
+  // ============ 会话管理 ============
 
-    conversations.value.set(id, conversation)
-    currentConversationId.value = id
-    saveToLocalStorage()
-
+  /**
+   * 创建新会话
+   */
+  const createConversation = (model: ChatModel = 'ronManus'): string => {
+    const id = conversationStore.createConversation(model)
+    saveToStorage()
     return id
   }
 
+  /**
+   * 设置当前会话
+   */
   const setCurrentConversation = (id: string | null) => {
-    currentConversationId.value = id
+    conversationStore.setCurrentConversation(id)
     if (id) {
-      storage.set(STORAGE.KEYS.CURRENT_CONVERSATION, id)
-    } else {
-      storage.remove(STORAGE.KEYS.CURRENT_CONVERSATION)
+      persistenceStore.saveCurrentConversation(id)
     }
   }
 
-  const addUserMessage = (content: string, conversationId?: string) => {
-    const id = conversationId || currentConversationId.value
-    if (!id) return
-
-    const conversation = conversations.value.get(id)
-    if (!conversation) return
-
-    const message: ChatMessage = {
-      id: generateId(),
-      content: content.trim(),
-      role: 'user',
-      timestamp: new Date(),
-      conversationId: id,
-    }
-
-    conversation.messages.push(message)
-    conversation.updatedAt = new Date()
-    saveToLocalStorage()
-  }
-
-  const addAssistantMessage = (
-    content: string,
-    conversationId?: string,
-    metadata?: ChatMessage['metadata'],
-  ) => {
-    const id = conversationId || currentConversationId.value
-    if (!id) return
-
-    const conversation = conversations.value.get(id)
-    if (!conversation) return
-
-    const message: ChatMessage = {
-      id: generateId(),
-      content,
-      role: 'assistant',
-      timestamp: new Date(),
-      conversationId: id,
-      metadata,
-    }
-
-    conversation.messages.push(message)
-    conversation.updatedAt = new Date()
-    saveToLocalStorage()
-  }
-
-  const updateStreamingMessage = (chunk: string) => {
-    console.log('updateStreamingMessage called with chunk:', chunk)
-    streamingMessage.value += chunk
-    console.log('streamingMessage is now:', streamingMessage.value.substring(0, 100))
-    // 确保通知所有监听者
-    nextTick(() => {
-      console.log('Streaming message updated, length:', streamingMessage.value.length)
-    })
-  }
-
-  const finalizeStreamingMessage = (
-    conversationId?: string,
-    metadata?: ChatMessage['metadata'],
-  ) => {
-    const id = conversationId || currentConversationId.value
-    if (!id || streamingMessage.value.length === 0) return
-
-    addAssistantMessage(streamingMessage.value, id, metadata)
-    streamingMessage.value = ''
-  }
-
-  const addToolCall = (toolCall: ToolCall) => {
-    activeToolCalls.value.set(toolCall.id, toolCall)
-  }
-
-  const updateToolCall = (toolCall: ToolCall) => {
-    activeToolCalls.value.set(toolCall.id, toolCall)
-  }
-
-  const removeToolCall = (toolId: string) => {
-    activeToolCalls.value.delete(toolId)
-  }
-
-  const clearToolCalls = () => {
-    activeToolCalls.value.clear()
-  }
-
-  // Chat methods - 使用统一请求管理器
-  const sendMessage = async (
-    message: string,
-    model: 'bookApp' | 'ronManus' = 'ronManus',
-    conversationId?: string,
-  ) => {
-    // 检查统一管理器是否已有活跃请求
-    if (unifiedRequestManager.hasActiveRequest()) {
-      console.warn('Message send attempted while another request is active')
-      return
-    }
-
-    try {
-      error.value = null
-      isLoading.value = 'loading'
-      streamingMessage.value = ''
-      clearToolCalls()
-
-      let conversation = conversationId || currentConversationId.value
-
-      // Create conversation if needed
-      if (!conversation) {
-        conversation = createConversation(model)
-      }
-
-      // Add user message
-      addUserMessage(message, conversation)
-
-      // 使用统一请求管理器发送消息
-      const { cancel, id: requestId } = await unifiedRequestManager.sendMessage(
-        message,
-        model,
-        conversation,
-        {
-          onMessage: (chunk: string) => {
-            updateStreamingMessage(chunk)
-          },
-          onToolCall: (toolCall: ToolCall) => {
-            addToolCall(toolCall)
-          },
-          onError: (error: Error) => {
-            console.error(`${model} chat error:`, error)
-            error.value = error.message
-            isLoading.value = 'error'
-          },
-          onComplete: () => {
-            console.log(`${model} chat completed`)
-            // Copy tool calls before clearing to avoid losing them
-            const toolCalls = Array.from(activeToolCalls.value.values())
-            finalizeStreamingMessage(conversation, {
-              model: model === 'bookApp' ? 'BookApp' : 'RonManus',
-              toolCalls: model === 'ronManus' ? toolCalls : undefined,
-            })
-            clearToolCalls()
-            isLoading.value = 'success'
-          },
-          onCancel: () => {
-            console.log(`${model} chat cancelled`)
-            // Preserve current streaming message before resetting state
-            const preservedMessage = streamingMessage.value
-            const hasValidContent = preservedMessage && preservedMessage.trim().length > 0
-
-            // Reset streaming state
-            streamingMessage.value = ''
-            clearToolCalls()
-
-            // Only finalize if there was valid content
-            if (hasValidContent && conversation) {
-              console.log('Preserving interrupted message:', preservedMessage.substring(0, 50) + '...')
-              finalizeStreamingMessage(conversation, {
-                model: model === 'bookApp' ? 'BookApp' : 'RonManus',
-                note: 'Conversation was interrupted',
-              })
-            }
-          }
-        }
-      )
-
-      // 存储取消函数供外部使用
-      currentEventSource.value = {
-        close: cancel,
-        readyState: 1, // OPEN
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false
-      } as any
-
-      return { cancel, id: requestId }
-
-    } catch (err) {
-      console.error('Failed to send message:', err)
-      error.value = err instanceof Error ? err.message : 'Failed to send message'
-      isLoading.value = 'error'
-      streamingMessage.value = ''
-      clearToolCalls()
-      throw err
-    }
-  }
-
-  const cancelStreaming = () => {
-    console.log('Cancelling all requests via unified manager')
-
-    // 使用统一管理器取消所有请求
-    unifiedRequestManager.cancelAllRequests()
-
-    // Preserve current streaming message before resetting state
-    const preservedMessage = streamingMessage.value
-    const hasValidContent = preservedMessage && preservedMessage.trim().length > 0
-
-    // Reset streaming state
-    streamingMessage.value = ''
-    clearToolCalls()
-    error.value = null
-
-    // Only finalize if there was valid content and a conversation exists
-    if (hasValidContent && currentConversationId.value) {
-      console.log('Preserving interrupted message:', preservedMessage.substring(0, 50) + '...')
-      finalizeStreamingMessage(currentConversationId.value, {
-        model: 'Unknown',
-        note: 'Conversation was interrupted',
-      })
-    }
-
-    currentEventSource.value = null
-    isLoading.value = 'idle'
-    console.log('All requests cancelled via unified manager')
-  }
-
-  // Conversation management
+  /**
+   * 删除会话
+   */
   const deleteConversation = (id: string) => {
-    conversations.value.delete(id)
-    if (currentConversationId.value === id) {
-      currentConversationId.value = null
-    }
-    saveToLocalStorage()
+    conversationStore.deleteConversation(id)
+    saveToStorage()
   }
 
+  /**
+   * 更新会话标题
+   */
   const updateConversationTitle = (id: string, title: string) => {
-    const conversation = conversations.value.get(id)
-    if (conversation) {
-      conversation.title = title
-      conversation.updatedAt = new Date()
-      saveToLocalStorage()
-    }
+    conversationStore.updateConversationTitle(id, title)
+    saveToStorage()
   }
 
+  /**
+   * 清空会话消息
+   */
   const clearConversation = (id: string) => {
-    const conversation = conversations.value.get(id)
+    const conversation = conversationStore.conversationById(id)
     if (conversation) {
-      conversation.messages = []
-      conversation.updatedAt = new Date()
-      saveToLocalStorage()
+      messageStore.clearConversationMessages(conversation)
+      conversationStore.touchConversation(id)
+      saveToStorage()
     }
   }
 
+  /**
+   * 清空所有会话
+   */
   const clearAllConversations = () => {
-    conversations.value.clear()
-    currentConversationId.value = null
-    storage.remove(STORAGE.KEYS.CONVERSATIONS)
-    storage.remove(STORAGE.KEYS.CURRENT_CONVERSATION)
+    conversationStore.clearAllConversations()
+    persistenceStore.clearConversations()
   }
 
-  // Import/Export
+  /**
+   * 导出会话数据
+   */
   const exportConversations = () => {
-    const exportData = {
-      conversations: Array.from(conversations.value.values()),
-      exportDate: new Date(),
-      version: '1.0.0',
-    }
-
-    const blob = new Blob([JSON.stringify(exportData, null, 2)], {
-      type: 'application/json',
-    })
-
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `ron-ai-conversations-${new Date().toISOString().split('T')[0]}.json`
-    a.click()
-
-    URL.revokeObjectURL(url)
+    const conversationsMap = new Map(
+      conversationStore.allConversations.map((conv) => [conv.id, conv])
+    )
+    return persistenceStore.exportData(conversationsMap)
   }
 
-  const importConversations = (file: File) => {
+  /**
+   * 导入会话数据
+   */
+  const importConversations = (file: File): Promise<number> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader()
 
-      reader.onload = (e) => {
+      reader.onload = () => {
         try {
-          const data = JSON.parse(e.target?.result as string)
+          const conversations = persistenceStore.importData(reader.result as string)
 
-          if (data.conversations && Array.isArray(data.conversations)) {
-            data.conversations.forEach((conv: any) => {
-              // Convert date strings back to Date objects
-              conv.createdAt = new Date(conv.createdAt)
-              conv.updatedAt = new Date(conv.updatedAt)
-              conv.messages.forEach((msg: any) => {
-                msg.timestamp = new Date(msg.timestamp)
-              })
+          // 导入到 conversationStore
+          conversationStore.importConversations(Array.from(conversations.entries()))
 
-              conversations.value.set(conv.id, conv)
-            })
-
-            saveToLocalStorage()
-            resolve(data.conversations.length)
-          } else {
-            reject(new Error('Invalid file format'))
-          }
+          saveToStorage()
+          resolve(conversations.size)
         } catch (error) {
           reject(error)
         }
       }
 
-      reader.onerror = () => reject(new Error('Failed to read file'))
+      reader.onerror = () => reject(new Error('读取文件失败'))
       reader.readAsText(file)
     })
   }
 
-  // Storage
-  const saveToLocalStorage = () => {
+  // ============ 消息管理 ============
+
+  /**
+   * 添加用户消息
+   */
+  const addUserMessage = (content: string): string | null => {
+    const conversation = currentConversation.value
+    if (!conversation) {
+      console.warn('没有当前会话')
+      return null
+    }
+
+    const message = messageStore.createUserMessage(content, conversation.id)
+    messageStore.addMessageToConversation(conversation, message)
+    conversationStore.touchConversation(conversation.id)
+    saveToStorage()
+
+    return message.id
+  }
+
+  /**
+   * 添加助手消息
+   */
+  const addAssistantMessage = (content: string, metadata?: ChatMessage['metadata']): string | null => {
+    const conversation = currentConversation.value
+    if (!conversation) {
+      console.warn('没有当前会话')
+      return null
+    }
+
+    const message = messageStore.createAssistantMessage(content, conversation.id, metadata)
+    messageStore.addMessageToConversation(conversation, message)
+    conversationStore.touchConversation(conversation.id)
+    saveToStorage()
+
+    return message.id
+  }
+
+  // ============ 聊天核心功能 ============
+
+  /**
+   * 发送消息（流式）
+   */
+  const sendMessage = async (
+    message: string,
+    model: ChatModel = 'ronManus',
+    conversationId?: string
+  ): Promise<{ cancel: () => void; id: string }> => {
     try {
-      const data = {
-        conversations: Array.from(conversations.value.entries()),
-        currentConversationId: currentConversationId.value,
-      }
-
-      // Check if localStorage is available
-      if (typeof localStorage !== 'undefined') {
-        // Check available storage space
-        const dataSize = JSON.stringify(data).length
-        const storageAvailable = 5 * 1024 * 1024 // 5MB estimated
-
-        if (dataSize > storageAvailable) {
-          console.warn('Conversation data is too large for localStorage, attempting to optimize...')
-          // Remove oldest conversations if too large
-          const conversationsArray = Array.from(conversations.value.entries())
-          const sortedConversations = conversationsArray.sort(
-            ([, a], [, b]) => a.updatedAt.getTime() - b.updatedAt.getTime(),
-          )
-
-          // Keep only the 50 most recent conversations
-          const limitedConversations = sortedConversations.slice(-50)
-          const optimizedData = {
-            conversations: limitedConversations,
-            currentConversationId: currentConversationId.value,
-          }
-          storage.set(STORAGE.KEYS.CONVERSATIONS, optimizedData)
-        } else {
-          storage.set(STORAGE.KEYS.CONVERSATIONS, data)
-        }
-      }
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'QuotaExceededError') {
-        console.warn('Storage quota exceeded, clearing old conversations')
-        // Clear old conversations and try again with limited data
-        const limitedData = {
-          conversations: Array.from(conversations.value.entries()).slice(-20),
-          currentConversationId: currentConversationId.value,
-        }
-        try {
-          storage.set(STORAGE.KEYS.CONVERSATIONS, limitedData)
-        } catch (retryError) {
-          console.error('Failed to save even with reduced data:', retryError)
-        }
+      // 确保有会话
+      let targetConversationId = conversationId || currentConversationId.value
+      if (!targetConversationId) {
+        targetConversationId = createConversation(model)
       } else {
-        console.warn('Failed to save conversations to localStorage:', error)
+        setCurrentConversation(targetConversationId)
       }
-    }
-  }
 
-  const loadFromLocalStorage = () => {
-    try {
-      const data = storage.get(STORAGE.KEYS.CONVERSATIONS)
-      if (data) {
-        // Restore conversations
-        data.conversations.forEach(([id, conv]: [string, any]) => {
-          // Convert date strings back to Date objects
-          conv.createdAt = new Date(conv.createdAt)
-          conv.updatedAt = new Date(conv.updatedAt)
-          conv.messages.forEach((msg: any) => {
-            msg.timestamp = new Date(msg.timestamp)
-          })
+      // 添加用户消息
+      addUserMessage(message)
 
-          conversations.value.set(id, conv)
-        })
+      // 准备流式请求
+      const requestId = crypto.randomUUID()
+      const abortController = new AbortController()
 
-        // Restore current conversation
-        if (data.currentConversationId) {
-          currentConversationId.value = data.currentConversationId
+      streamingStore.startStreaming(requestId, {
+        abort: () => abortController.abort(),
+        aborted: false,
+      })
+
+      // 发起流式请求
+      const stream = chatClient.stream({
+        message,
+        model,
+        conversationId: targetConversationId,
+        clientId: await getOrCreateConversationId(model),
+        requestId,
+      })
+
+      // 处理流式响应
+      for await (const chunk of stream) {
+        if (abortController.signal.aborted) {
+          break
         }
+
+        // 更新流式消息
+        streamingStore.updateStreamingMessage(chunk.delta)
+
+        // 处理工具调用
+        if (chunk.toolCalls && chunk.toolCalls.length > 0) {
+          chunk.toolCalls.forEach((toolCall) => {
+            streamingStore.addToolCall(toolCall)
+          })
+        }
+
+        // 通知 UI 更新
+        await nextTick()
       }
-    } catch (error) {
-      console.warn('Failed to load conversations from localStorage:', error)
+
+      // 完成流式响应
+      const { message: finalMessage, toolCalls } = streamingStore.finishStreaming()
+
+      // 添加助手消息
+      if (finalMessage || toolCalls.length > 0) {
+        addAssistantMessage(finalMessage, {
+          toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
+        })
+      }
+
+      saveToStorage()
+
+      return {
+        cancel: () => abortController.abort(),
+        id: requestId,
+      }
+    } catch (err) {
+      const appError = errorHandler.handle(err)
+      streamingStore.setStreamingError(appError.getUserMessage())
+      console.error('发送消息失败:', err)
+      throw err
     }
   }
 
-  // Initialize store
+  /**
+   * 取消流式响应
+   */
+  const cancelStreaming = () => {
+    streamingStore.cancelStreaming()
+  }
+
+  // ============ 工具调用管理 ============
+
+  /**
+   * 更新工具调用
+   */
+  const updateToolCall = (messageId: string, toolCallId: string, updates: any) => {
+    const conversation = currentConversation.value
+    if (!conversation) return
+
+    messageStore.updateToolCall(conversation, messageId, toolCallId, updates)
+    saveToStorage()
+  }
+
+  /**
+   * 删除工具调用
+   */
+  const removeToolCall = (toolCallId: string) => {
+    streamingStore.removeToolCall(toolCallId)
+  }
+
+  /**
+   * 清空工具调用
+   */
+  const clearToolCalls = () => {
+    streamingStore.clearToolCalls()
+  }
+
+  // ============ 持久化 ============
+
+  /**
+   * 保存到存储
+   */
+  const saveToStorage = () => {
+    const conversationsMap = new Map(
+      conversationStore.allConversations.map((conv) => [conv.id, conv])
+    )
+    persistenceStore.saveConversations(conversationsMap, currentConversationId.value)
+  }
+
+  // 向后兼容：saveToLocalStorage 别名
+  const saveToLocalStorage = saveToStorage
+
+  /**
+   * 从存储加载
+   */
+  const loadFromStorage = () => {
+    const { conversations, currentConversationId } = persistenceStore.loadConversations()
+
+    conversationStore.importConversations(Array.from(conversations.entries()))
+
+    if (currentConversationId) {
+      conversationStore.setCurrentConversation(currentConversationId)
+    }
+  }
+
+  /**
+   * 初始化 Store
+   */
   const initialize = () => {
-    // 初始化统一请求管理器
-    unifiedRequestManager.initialize({
-      maxConcurrentRequests: 1,
-      requestTimeout: 300000,
-      debounceTime: 800,
-      enableDeduplication: true,
-      deduplicationWindow: 5000
-    })
+    loadFromStorage()
 
-    loadFromLocalStorage()
-
-    // Load current conversation from separate storage
-    const savedId = storage.get(STORAGE.KEYS.CURRENT_CONVERSATION)
-    if (savedId && conversations.value.has(savedId)) {
-      currentConversationId.value = savedId
-    } else if (conversations.value.size === 0) {
-      // Create default conversation if none exist
+    // 从单独的存储加载当前会话
+    const savedId = persistenceStore.loadCurrentConversation()
+    if (savedId && conversationStore.conversationById(savedId)) {
+      conversationStore.setCurrentConversation(savedId)
+    } else if (conversationStore.conversationCount === 0) {
+      // 如果不存在则创建默认会话
       createConversation()
     }
-
-    console.log('ChatStore initialized with unified request manager')
   }
 
+  // ============ 导出 ============
+
   return {
-    // State
-    conversations,
+    // State (computed)
     currentConversationId,
+    currentConversation,
+    currentMessages,
+    allConversations,
+    conversations, // 向后兼容：提供别名为 allConversations
     isLoading,
     streamingMessage,
     activeToolCalls,
     error,
-    currentEventSource,
-
-    // Getters
-    currentConversation,
-    currentMessages,
-    allConversations,
     hasActiveStreaming,
     conversationTitle,
 
-    // Actions
+    // 会话管理
     createConversation,
     setCurrentConversation,
-    sendMessage,
-    cancelStreaming,
-    addUserMessage,
-    addAssistantMessage,
-    updateStreamingMessage,
-    finalizeStreamingMessage,
-    addToolCall,
-    updateToolCall,
-    removeToolCall,
-    clearToolCalls,
     deleteConversation,
     updateConversationTitle,
     clearConversation,
     clearAllConversations,
     exportConversations,
     importConversations,
+
+    // 消息管理
+    addUserMessage,
+    addAssistantMessage,
+
+    // 聊天核心
+    sendMessage,
+    cancelStreaming,
+
+    // 工具调用
+    updateToolCall,
+    removeToolCall,
+    clearToolCalls,
+
+    // 持久化
+    saveToStorage,
+    saveToLocalStorage, // 向后兼容：提供别名为 saveToStorage
+    loadFromStorage,
     initialize,
-    saveToLocalStorage,
   }
 })

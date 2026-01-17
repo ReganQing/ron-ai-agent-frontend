@@ -52,47 +52,54 @@ const inputType = computed(() => {
 
 const classes = computed(() => {
   const base = [
-    'block w-full transition-colors duration-200',
-    'focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-secondary-900',
-    'disabled:opacity-50 disabled:cursor-not-allowed'
+    'block w-full',
+    'transition-all duration-fast ease-out',
+    'focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-dark-bg',
+    'disabled:opacity-50 disabled:cursor-not-allowed',
+    'text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-600'
   ]
 
-  // Variant classes
+  // 变体样式 - 简化设计
   const variantClasses = {
     default: [
-      'bg-secondary-800 border border-secondary-700',
+      'bg-white dark:bg-gray-900',
+      'border border-gray-300 dark:border-gray-700',
       'focus:border-primary-500 focus:ring-primary-500',
-      'hover:border-secondary-600'
+      'hover:border-gray-400 dark:hover:border-gray-600'
     ],
     filled: [
-      'bg-secondary-700 border-0',
-      'focus:bg-secondary-600 focus:ring-primary-500',
-      'hover:bg-secondary-600'
+      'bg-gray-100 dark:bg-gray-800',
+      'border border-transparent',
+      'focus:border-primary-500 focus:ring-primary-500',
+      'hover:bg-gray-200 dark:hover:bg-gray-700'
     ],
     outlined: [
-      'bg-transparent border-2 border-secondary-700',
+      'bg-white dark:bg-gray-900',
+      'border-2 border-gray-300 dark:border-gray-700',
       'focus:border-primary-500 focus:ring-primary-500',
-      'hover:border-secondary-600'
+      'hover:border-gray-400 dark:hover:border-gray-600'
     ]
   }
 
-  // Size classes
+  // 尺寸样式 - 统一规范
   const sizeClasses = {
     sm: ['text-sm px-3 py-1.5 rounded'],
-    md: ['text-sm px-4 py-2 rounded-md'],
-    lg: ['text-base px-6 py-3 rounded-lg']
+    md: ['text-sm px-4 py-2 rounded'],
+    lg: ['text-base px-5 py-2.5 rounded-lg']
   }
 
-  // State classes
+  // 状态样式
   const stateClasses = []
   if (props.error) {
-    stateClasses.push('border-red-500 focus:border-red-500 focus:ring-red-500')
-  }
-  if (isFocused.value) {
+    stateClasses.push(
+      'border-error focus:border-error focus:ring-error',
+      'hover:border-error'
+    )
+  } else if (isFocused.value) {
     stateClasses.push('border-primary-500')
   }
 
-  // Icon padding
+  // 图标内边距
   const iconPadding = []
   if (props.icon) {
     if (props.iconPosition === 'left') {
@@ -101,7 +108,7 @@ const classes = computed(() => {
       iconPadding.push('pr-10')
     }
   }
-  if (props.clearable || props.loading) {
+  if (props.clearable || props.loading || props.type === 'password') {
     iconPadding.push('pr-10')
   }
 
@@ -152,27 +159,27 @@ defineExpose({
 
 <template>
   <div class="w-full">
-    <!-- Label -->
+    <!-- 标签 -->
     <label
       v-if="label"
       :for="inputId"
-      class="block text-sm font-medium text-secondary-200 mb-2"
+      class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
     >
       {{ label }}
-      <span v-if="required" class="text-red-400 ml-1">*</span>
+      <span v-if="required" class="text-error ml-1">*</span>
     </label>
 
-    <!-- Input Container -->
+    <!-- 输入框容器 -->
     <div class="relative">
-      <!-- Left Icon -->
+      <!-- 左侧图标 -->
       <div
         v-if="icon && iconPosition === 'left'"
         class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"
       >
-        <BaseIcon :name="icon" class="w-4 h-4 text-secondary-400" />
+        <BaseIcon :name="icon" class="w-4 h-4 text-gray-400 dark:text-gray-600" />
       </div>
 
-      <!-- Input -->
+      <!-- 输入框 -->
       <input
         :id="inputId"
         ref="inputRef"
@@ -193,14 +200,14 @@ defineExpose({
         @keydown="handleKeydown"
       />
 
-      <!-- Right Side Icons/Actions -->
+      <!-- 右侧图标/操作 -->
       <div class="absolute inset-y-0 right-0 pr-3 flex items-center space-x-1">
-        <!-- Loading Spinner -->
+        <!-- 加载动画 -->
         <div v-if="loading" class="animate-spin">
-          <BaseIcon name="loader" class="w-4 h-4 text-secondary-400" />
+          <BaseIcon name="loader" class="w-4 h-4 text-gray-400 dark:text-gray-600" />
         </div>
 
-        <!-- Clear Button -->
+        <!-- 清除按钮 -->
         <BaseButton
           v-if="clearable && modelValue && !disabled && !readonly"
           variant="ghost"
@@ -209,10 +216,10 @@ defineExpose({
           class="p-0.5"
           aria-label="Clear input"
         >
-          <BaseIcon name="x" class="w-3 h-3 text-secondary-400 hover:text-secondary-200" />
+          <BaseIcon name="x" class="w-3 h-3 text-gray-400 dark:text-gray-600" />
         </BaseButton>
 
-        <!-- Password Toggle -->
+        <!-- 密码切换 -->
         <BaseButton
           v-if="type === 'password'"
           variant="ghost"
@@ -223,25 +230,25 @@ defineExpose({
         >
           <BaseIcon
             :name="showPassword ? 'eye-off' : 'eye'"
-            class="w-4 h-4 text-secondary-400 hover:text-secondary-200"
+            class="w-4 h-4 text-gray-400 dark:text-gray-600"
           />
         </BaseButton>
       </div>
     </div>
 
-    <!-- Description -->
+    <!-- 描述文本 -->
     <p
       v-if="description"
       :id="`description-${inputId}`"
-      class="mt-1 text-sm text-secondary-400"
+      class="mt-1.5 text-sm text-gray-500 dark:text-gray-400"
     >
       {{ description }}
     </p>
 
-    <!-- Error Message -->
+    <!-- 错误信息 -->
     <p
       v-if="error"
-      class="mt-1 text-sm text-red-400"
+      class="mt-1.5 text-sm text-error"
       role="alert"
     >
       {{ error }}
@@ -250,20 +257,25 @@ defineExpose({
 </template>
 
 <style scoped>
-/* Additional styles */
+/* 焦点可见性 */
 input:focus-visible {
-  outline: 2px solid transparent;
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
-/* High contrast mode */
+/* 高对比度模式 */
 @media (prefers-contrast: high) {
   input {
-    border: 2px solid currentColor;
+    border-width: 2px;
   }
 }
 
-/* Reduced motion */
+/* 减少动画 */
 @media (prefers-reduced-motion: reduce) {
+  input {
+    transition: none;
+  }
+
   .animate-spin {
     animation: none;
   }

@@ -101,7 +101,7 @@ onUnmounted(() => {
 
 <template>
   <div ref="appRef" id="app" :class="[
-    'min-h-screen bg-secondary-900 text-secondary-100 transition-colors duration-300',
+    'min-h-screen bg-gray-950 text-gray-100 transition-colors duration-300',
     {
       'focus-mode': uiStore.focusMode,
       'fullscreen-mode': uiStore.fullscreenMode,
@@ -115,9 +115,9 @@ onUnmounted(() => {
     <!-- Skip to main content for accessibility -->
     <a
       href="#main-content"
-      class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 bg-primary-600 text-white px-4 py-2 rounded z-50"
+      class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 bg-primary-600 text-white px-4 py-2 rounded-lg z-50 focus:ring-2 focus:ring-offset-2 focus:ring-offset-dark-bg focus:ring-primary-500 font-medium"
     >
-      Skip to main content
+      跳转到主内容
     </a>
 
     <!-- Connection Status Indicator -->
@@ -180,8 +180,7 @@ onUnmounted(() => {
     <ThreeBackground
       :enabled="settingsStore.threeDEnabled"
       :interactive="true"
-      :particle-count="100"
-      :shape-count="5"
+      :particle-count="150"
     />
 
     <!-- GSAP Animated Background (if enabled and 3D is disabled) -->
@@ -259,15 +258,15 @@ html {
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-secondary-800;
+  @apply bg-gray-900;
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-secondary-600 rounded-full;
+  @apply bg-gray-700 rounded-full;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-secondary-500;
+  @apply bg-gray-600;
 }
 
 /* Selection styles */

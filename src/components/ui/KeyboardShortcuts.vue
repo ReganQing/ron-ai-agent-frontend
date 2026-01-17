@@ -58,10 +58,10 @@ onUnmounted(() => {
         <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" />
 
         <!-- Modal -->
-        <div class="relative bg-secondary-800 border border-secondary-700 rounded-lg shadow-xl max-w-md w-full max-h-[80vh] overflow-hidden">
+        <div class="relative bg-gray-900 border border-gray-800 rounded-lg shadow-xl max-w-md w-full max-h-[80vh] overflow-hidden">
           <!-- Header -->
-          <div class="flex items-center justify-between p-6 border-b border-secondary-700">
-            <h2 class="text-xl font-semibold text-secondary-100">
+          <div class="flex items-center justify-between p-6 border-b border-gray-800">
+            <h2 class="text-xl font-semibold text-gray-100">
               Keyboard Shortcuts
             </h2>
             <BaseButton
@@ -82,18 +82,18 @@ onUnmounted(() => {
                 :key="shortcut.key"
                 class="flex items-center justify-between py-2"
               >
-                <span class="text-sm text-secondary-300">
+                <span class="text-sm text-gray-300">
                   {{ shortcut.description }}
                 </span>
-                <kbd class="px-2 py-1 text-xs font-mono bg-secondary-700 border border-secondary-600 rounded">
+                <kbd class="px-2 py-1 text-xs font-mono bg-gray-800 border border-gray-700 rounded">
                   {{ shortcut.key }}
                 </kbd>
               </div>
             </div>
 
-            <div class="mt-6 pt-6 border-t border-secondary-700">
-              <p class="text-xs text-secondary-400 text-center">
-                Press <kbd class="px-1 py-0.5 text-xs font-mono bg-secondary-700 border border-secondary-600 rounded">Ctrl+?</kbd> to toggle this help
+            <div class="mt-6 pt-6 border-t border-gray-800">
+              <p class="text-xs text-gray-400 text-center">
+                Press <kbd class="px-1 py-0.5 text-xs font-mono bg-gray-800 border border-gray-700 rounded">Ctrl+?</kbd> to toggle this help
               </p>
             </div>
           </div>

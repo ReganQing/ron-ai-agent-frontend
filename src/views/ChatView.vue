@@ -1,186 +1,82 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useChatStore, useSettingsStore, useUIStore } from '@/stores'
+import { ref, computed } from 'vue'
 import { useResponsive } from '@/composables/useResponsive'
+import { useChatStore, useUIStore, useSettingsStore } from '@/stores'
 import { ChatMessages, MessageInput, VoiceControls } from '@/components/chat'
 import { BaseButton, BaseIcon } from '@/components/ui'
 
-const route = useRoute()
-const router = useRouter()
+// 使用 Store 替代 Props - 消除 Props drilling
 const chatStore = useChatStore()
-const settingsStore = useSettingsStore()
 const uiStore = useUIStore()
+const settingsStore = useSettingsStore()
 const responsive = useResponsive()
 
-const currentModel = ref<'ronManus' | 'bookApp'>('ronManus')
-const isLoading = ref(false)
 const chatContainerRef = ref<HTMLElement>()
 const showVoiceControls = ref(false)
 
-// Computed properties
-const currentConversation = computed(() => chatStore.currentConversation)
+// Computed properties - 从 Store 获取数据
+const currentMessages = computed(() => chatStore.currentMessages)
 const conversationTitle = computed(() => chatStore.conversationTitle)
-// Input should always be enabled for better UX
-// Send button will be disabled when appropriate
-const canEdit = computed(() => {
-  return true
+const isLoading = computed(() => chatStore.isLoading === 'loading')
+const voiceEnabled = computed(() => settingsStore.voiceSettings.enabled)
+const isMobile = computed(() => responsive.isMobile.value)
+
+// 当前模型（从当前会话获取，默认为 ronManus）
+const currentModel = computed(() => {
+  return chatStore.currentConversation?.model || 'ronManus'
 })
 
-// Send message
+// Send message - 直接调用 Store
 const sendMessage = async (message: string) => {
   if (!message.trim()) return
-
   try {
-    isLoading.value = true
     await chatStore.sendMessage(message, currentModel.value)
   } catch (error) {
-    uiStore.showError('Failed to send message', error instanceof Error ? error.message : 'Unknown error')
-  } finally {
-    isLoading.value = false
+    console.error('发送消息失败:', error)
   }
 }
 
 // Handle typing events
 const handleTyping = (isTyping: boolean) => {
-  // You could emit typing indicators to other users if needed
-  console.log('User typing:', isTyping)
+  // 可以用于显示"正在输入…"状态
+  console.log('Typing:', isTyping)
 }
 
-// Switch conversation
-const switchConversation = (conversationId: string) => {
-  chatStore.setCurrentConversation(conversationId)
-  router.push(`/chat/${conversationId}`)
+// Model selection - 创建新会话并切换模型
+const switchModel = async (model: 'ronManus' | 'bookApp') => {
+  const newConversationId = chatStore.createConversation(model)
+  chatStore.setCurrentConversation(newConversationId)
 }
 
-// Create new conversation
+// Create new conversation - 直接调用 Store
 const createNewConversation = () => {
-  const conversationId = chatStore.createConversation(currentModel.value)
-  router.push(`/chat/${conversationId}`)
+  switchModel(currentModel.value)
 }
 
-// Model selection
-const switchModel = (model: 'ronManus' | 'bookApp') => {
-  currentModel.value = model
-  if (!chatStore.currentConversationId) {
-    createNewConversation()
-  }
-}
-
-// Watch route changes
-watch(
-  () => route.params.conversationId,
-  (conversationId) => {
-    if (conversationId) {
-      chatStore.setCurrentConversation(conversationId as string)
-    }
-  },
-  { immediate: true }
-)
-
-// Touch event handlers for mobile gestures
-const handleTouchStart = (event: TouchEvent) => {
-  if (responsive.isTouchDevice.value) {
-    uiStore.handleTouchStart(event)
-  }
-}
-
-const handleTouchMove = (event: TouchEvent) => {
-  if (responsive.isTouchDevice.value) {
-    uiStore.handleTouchMove(event)
-  }
-}
-
-const handleTouchEnd = (event: TouchEvent) => {
-  if (responsive.isTouchDevice.value) {
-    uiStore.handleTouchEnd(event)
-  }
-}
-
-// Handle swipe events from UI store
-const handleSwipe = (event: CustomEvent) => {
-  const { direction } = event.detail
-
-  if (direction === 'right' && responsive.isMobile.value) {
-    // Open sidebar on right swipe
-    uiStore.setSidebarOpen(true)
-  } else if (direction === 'left' && responsive.isMobile.value) {
-    // Close sidebar on left swipe
-    uiStore.setSidebarOpen(false)
-  }
-}
-
-// Handle pull-to-refresh
-const handlePullToRefresh = async (event: CustomEvent) => {
-  if (responsive.isMobile.value) {
-    // Refresh conversation or create new conversation
-    if (chatStore.currentConversationId) {
-      await chatStore.loadConversation(chatStore.currentConversationId)
-    } else {
-      createNewConversation()
-    }
-  }
-}
-
-// Toggle voice controls on mobile
+// Toggle voice controls
 const toggleVoiceControls = () => {
   showVoiceControls.value = !showVoiceControls.value
+}
+
+// Toggle voice - 直接更新 Settings Store
+const toggleVoice = () => {
+  settingsStore.setVoiceEnabled(!voiceEnabled.value)
 }
 
 // Computed responsive styles
 const chatContainerClasses = computed(() => {
   return {
-    'h-full flex flex-col bg-secondary-900': true,
-    'pb-16': responsive.isMobile.value && showVoiceControls.value, // Add padding for voice controls
-    'pt-safe-area-inset-top': responsive.isMobile.value,
-    'pb-safe-area-inset-bottom': responsive.isMobile.value
+    'h-full flex flex-col bg-gray-950': true,
+    'pb-16': responsive.isMobile.value && showVoiceControls.value
   }
 })
 
 const headerClasses = computed(() => {
   return {
-    'flex items-center justify-between p-4 border-b border-secondary-700 bg-secondary-800/50 backdrop-blur-sm': true,
-    'p-3': responsive.isMobile.value, // Smaller padding on mobile
+    'flex items-center justify-between p-4 border-b border-gray-800 bg-gray-900/50 backdrop-blur-sm': true,
+    'p-3': responsive.isMobile.value,
     'px-4 py-3': responsive.isMobile.value
   }
-})
-
-// Initialize
-onMounted(() => {
-  // Set conversation from route params if available
-  const conversationId = route.params.conversationId as string
-  if (conversationId) {
-    chatStore.setCurrentConversation(conversationId)
-  } else if (!chatStore.currentConversationId) {
-    // Create new conversation if none exists
-    createNewConversation()
-  }
-
-  // Add mobile touch event listeners
-  if (responsive.isTouchDevice.value && chatContainerRef.value) {
-    const container = chatContainerRef.value
-    container.addEventListener('touchstart', handleTouchStart, { passive: true })
-    container.addEventListener('touchmove', handleTouchMove, { passive: true })
-    container.addEventListener('touchend', handleTouchEnd, { passive: true })
-  }
-
-  // Add custom event listeners
-  window.addEventListener('swipe', handleSwipe as EventListener)
-  window.addEventListener('pull-to-refresh', handlePullToRefresh as EventListener)
-})
-
-onUnmounted(() => {
-  // Remove mobile touch event listeners
-  if (chatContainerRef.value) {
-    const container = chatContainerRef.value
-    container.removeEventListener('touchstart', handleTouchStart)
-    container.removeEventListener('touchmove', handleTouchMove)
-    container.removeEventListener('touchend', handleTouchEnd)
-  }
-
-  // Remove custom event listeners
-  window.removeEventListener('swipe', handleSwipe as EventListener)
-  window.removeEventListener('pull-to-refresh', handlePullToRefresh as EventListener)
 })
 </script>
 
@@ -191,11 +87,11 @@ onUnmounted(() => {
       <div class="flex items-center space-x-4">
         <!-- Back Button (Mobile) -->
         <BaseButton
-          v-if="uiStore.isMobile"
+          v-if="isMobile"
           variant="ghost"
           size="sm"
-          @click="router.back()"
-          aria-label="Go back"
+          @click="() => {}"
+          aria-label="返回"
         >
           <BaseIcon name="arrow-left" class="w-5 h-5" />
         </BaseButton>
@@ -203,7 +99,7 @@ onUnmounted(() => {
         <!-- Conversation Title -->
         <div class="flex items-center space-x-2">
           <BaseIcon name="message-circle" class="w-5 h-5 text-primary-400" />
-          <h1 class="text-lg font-semibold text-secondary-100">
+          <h1 class="text-lg font-semibold text-gray-100">
             {{ conversationTitle }}
           </h1>
         </div>
@@ -211,13 +107,13 @@ onUnmounted(() => {
 
       <div class="flex items-center space-x-2">
         <!-- Model Selector -->
-        <div class="flex items-center space-x-1 bg-secondary-700 rounded-lg p-1">
+        <div class="flex items-center space-x-1 bg-gray-800 rounded-lg p-1">
           <BaseButton
             variant="ghost"
             size="xs"
             :class="{
               'bg-primary-600 text-white': currentModel === 'ronManus',
-              'text-secondary-300': currentModel !== 'ronManus'
+              'text-gray-300': currentModel !== 'ronManus'
             }"
             @click="switchModel('ronManus')"
           >
@@ -228,7 +124,7 @@ onUnmounted(() => {
             size="xs"
             :class="{
               'bg-primary-600 text-white': currentModel === 'bookApp',
-              'text-secondary-300': currentModel !== 'bookApp'
+              'text-gray-300': currentModel !== 'bookApp'
             }"
             @click="switchModel('bookApp')"
           >
@@ -238,15 +134,15 @@ onUnmounted(() => {
 
         <!-- Voice Toggle (Mobile) -->
         <BaseButton
-          v-if="responsive.isMobile"
+          v-if="isMobile"
           variant="ghost"
           size="sm"
           :class="{
-            'text-primary-400': settingsStore.voiceSettings.enabled,
-            'text-secondary-400': !settingsStore.voiceSettings.enabled
+            'text-primary-400': voiceEnabled,
+            'text-gray-400': !voiceEnabled
           }"
           @click="toggleVoiceControls"
-          aria-label="Toggle voice controls"
+          aria-label="切换语音控制"
         >
           <BaseIcon name="mic" class="w-5 h-5" />
         </BaseButton>
@@ -257,11 +153,11 @@ onUnmounted(() => {
           variant="ghost"
           size="sm"
           :class="{
-            'text-primary-400': settingsStore.voiceSettings.enabled,
-            'text-secondary-400': !settingsStore.voiceSettings.enabled
+            'text-primary-400': voiceEnabled,
+            'text-gray-400': !voiceEnabled
           }"
-          @click="settingsStore.setVoiceEnabled(!settingsStore.voiceSettings.enabled)"
-          aria-label="Toggle voice"
+          @click="toggleVoice"
+          aria-label="切换语音"
         >
           <BaseIcon name="mic" class="w-5 h-5" />
         </BaseButton>
@@ -271,7 +167,7 @@ onUnmounted(() => {
           variant="ghost"
           size="sm"
           @click="createNewConversation"
-          aria-label="New conversation"
+          aria-label="新建对话"
         >
           <BaseIcon name="plus" class="w-5 h-5" />
         </BaseButton>
@@ -281,29 +177,18 @@ onUnmounted(() => {
     <!-- Chat Messages -->
     <main class="flex-1 relative overflow-hidden">
       <ChatMessages
-        :messages="currentConversation?.messages"
-        :is-loading="chatStore.isLoading === 'loading'"
+        :messages="currentMessages"
+        :is-loading="isLoading"
         :auto-scroll="true"
         :show-timestamps="true"
       />
-
-      <!-- Loading Overlay for Initial Load -->
-      <div
-        v-if="!currentConversation && chatStore.isLoading === 'loading'"
-        class="absolute inset-0 bg-secondary-900/80 backdrop-blur-sm flex items-center justify-center z-10"
-      >
-        <div class="text-center">
-          <div class="animate-spin w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full mx-auto mb-4"></div>
-          <p class="text-secondary-300">Loading conversation...</p>
-        </div>
-      </div>
     </main>
 
     <!-- Chat Input -->
-    <footer class="bg-secondary-800 border-t border-secondary-700">
+    <footer class="bg-gray-900 border-t border-gray-800">
       <MessageInput
-        :disabled="false"
-        :placeholder="`Type your message to ${currentModel === 'ronManus' ? 'RonManus' : 'BookApp'}...`"
+        :disabled="isLoading"
+        :placeholder="`向 ${currentModel === 'ronManus' ? 'RonManus' : 'BookApp'} 发送消息…`"
         :max-length="4000"
         :auto-focus="true"
         @send="sendMessage"
@@ -311,19 +196,19 @@ onUnmounted(() => {
       />
 
       <!-- Model Info Footer -->
-      <div class="px-4 pb-2 text-xs text-secondary-500 text-center">
+      <div class="px-4 pb-2 text-xs text-gray-500 text-center">
         <span v-if="currentModel === 'ronManus'">
-          RonManus AI Assistant • Tool-calling enabled • Streaming responses
+          RonManus AI Assistant • 工具调用已启用 • 流式响应
         </span>
         <span v-else>
-          BookApp AI • Book recommendations • Streaming responses
+          BookApp AI • 图书推荐 • 流式响应
         </span>
       </div>
     </footer>
 
     <!-- Mobile Voice Controls Overlay -->
     <Transition
-      v-if="responsive.isMobile"
+      v-if="isMobile"
       name="voice-controls"
       enter-active-class="transition-all duration-300 ease-out"
       enter-from-class="opacity-0 transform translate-y-full"
@@ -334,11 +219,10 @@ onUnmounted(() => {
     >
       <div
         v-if="showVoiceControls"
-        class="fixed bottom-0 left-0 right-0 bg-secondary-800 border-t border-secondary-700 p-4 z-50"
-        :class="{ 'pb-safe-area-inset-bottom': responsive.isMobile.value }"
+        class="fixed bottom-0 left-0 right-0 bg-gray-900 border-t border-gray-800 p-4 z-50"
       >
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-medium text-secondary-200">Voice Controls</h3>
+          <h3 class="text-sm font-medium text-gray-200">语音控制</h3>
           <BaseButton
             variant="ghost"
             size="xs"
@@ -356,21 +240,10 @@ onUnmounted(() => {
       </div>
     </Transition>
 
-    <!-- Mobile Pull-to-Refresh Indicator -->
-    <div
-      v-if="responsive.isMobile && uiStore.isPullToRefresh"
-      class="fixed top-0 left-0 right-0 h-12 bg-primary-600/20 flex items-center justify-center z-40"
-    >
-      <div class="flex items-center space-x-2 text-primary-400">
-        <BaseIcon name="refresh-cw" class="w-4 h-4 animate-spin" />
-        <span class="text-sm">Refreshing...</span>
-      </div>
-    </div>
-
     <!-- Voice Status Indicator -->
     <div
-      v-if="settingsStore.voiceSettings.enabled && !responsive.isMobile"
-      class="fixed bottom-20 left-4 text-xs text-secondary-500"
+      v-if="voiceEnabled && !isMobile"
+      class="fixed bottom-20 left-4 text-xs text-gray-500"
     >
       <div class="flex items-center space-x-1">
         <BaseIcon name="mic" class="w-3 h-3" />

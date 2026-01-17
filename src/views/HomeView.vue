@@ -16,7 +16,7 @@ const startNewConversation = async (model: 'ronManus' | 'bookApp' = 'ronManus') 
     const conversationId = chatStore.createConversation(model)
     await router.push(`/chat/${conversationId}`)
   } catch (error) {
-    uiStore.showError('Failed to create conversation', error instanceof Error ? error.message : 'Unknown error')
+    uiStore.showError('创建对话失败', error instanceof Error ? error.message : '未知错误')
   } finally {
     isLoading.value = false
   }
@@ -25,42 +25,42 @@ const startNewConversation = async (model: 'ronManus' | 'bookApp' = 'ronManus') 
 const features = [
   {
     icon: 'brain',
-    title: 'Intelligent Conversations',
-    description: 'Advanced AI with natural language understanding and contextual responses.'
+    title: '智能对话',
+    description: '具备自然语言理解和上下文响应能力的高级 AI。'
   },
   {
     icon: 'message-circle',
-    title: 'Multiple AI Models',
-    description: 'Choose between RonManus assistant and BookApp specialized AI models.'
+    title: '多 AI 模型',
+    description: '在 RonManus 助手和 BookApp 专业 AI 模型之间自由选择。'
   },
   {
     icon: 'zap',
-    title: 'Real-time Streaming',
-    description: 'Experience instant responses with streaming message delivery.'
+    title: '实时流式传输',
+    description: '体验流式消息传递带来的即时响应。'
   },
   {
     icon: 'mic',
-    title: 'Voice Interactions',
-    description: 'Support for speech-to-text and text-to-speech for hands-free conversations.'
+    title: '语音交互',
+    description: '支持语音转文字和文字转语音，实现免提交互。'
   },
   {
     icon: 'layers',
-    title: '3D Visualizations',
-    description: 'Dynamic geometric shapes and interactive 3D elements.'
+    title: '3D 可视化',
+    description: '动态几何图形和交互式 3D 元素。'
   },
   {
     icon: 'shield',
-    title: 'Privacy First',
-    description: 'Your conversations are secure and private with local storage options.'
+    title: '隐私优先',
+    description: '您的对话安全私密，支持本地存储选项。'
   }
 ]
 
 onMounted(() => {
-  // Welcome animation
+  // 欢迎动画
   setTimeout(() => {
     uiStore.showInfo(
-      'Welcome to Ron AI Agent!',
-      'Start a conversation with our intelligent assistant or explore the features below.',
+      '欢迎使用 Ron AI 智能助手！',
+      '与我们的智能助手开始对话，或探索下方的功能特性。',
       6000
     )
   }, 1000)
@@ -78,17 +78,17 @@ onMounted(() => {
       </div>
 
       <div class="relative z-10 text-center max-w-4xl mx-auto">
-        <!-- Title -->
+        <!-- 标题 -->
         <h1 class="text-5xl lg:text-7xl font-bold mb-6 gradient-text animate-fade-in">
-          Ron AI Agent
+          Ron AI 智能助手
         </h1>
 
-        <!-- Subtitle -->
-        <p class="text-xl lg:text-2xl text-secondary-300 mb-8 max-w-2xl mx-auto animate-fade-in" style="animation-delay: 200ms;">
-          Your intelligent companion for conversations, creativity, and productivity
+        <!-- 副标题 -->
+        <p class="text-xl lg:text-2xl text-gray-300 mb-8 max-w-2xl mx-auto animate-fade-in" style="animation-delay: 200ms;">
+          您在对话、创作和生产力方面的智能伙伴
         </p>
 
-        <!-- CTA Buttons -->
+        <!-- CTA 按钮 -->
         <div class="flex flex-col sm:flex-row gap-4 justify-center mb-12 animate-fade-in" style="animation-delay: 400ms;">
           <BaseButton
             variant="primary"
@@ -97,7 +97,7 @@ onMounted(() => {
             @click="startNewConversation('ronManus')"
           >
             <BaseIcon name="message-circle" class="w-5 h-5 mr-2" />
-            Start Chatting
+            开始聊天
           </BaseButton>
 
           <BaseButton
@@ -106,42 +106,42 @@ onMounted(() => {
             @click="startNewConversation('bookApp')"
           >
             <BaseIcon name="book-open" class="w-5 h-5 mr-2" />
-            Try BookApp AI
+            试试 BookApp AI
           </BaseButton>
         </div>
 
-        <!-- Stats -->
+        <!-- 统计数据 -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-2xl mx-auto animate-fade-in" style="animation-delay: 600ms;">
           <div class="text-center">
             <div class="text-2xl font-bold text-primary-400">2</div>
-            <div class="text-sm text-secondary-400">AI Models</div>
+            <div class="text-sm text-gray-400">AI 模型</div>
           </div>
           <div class="text-center">
-            <div class="text-2xl font-bold text-accent-400">Real-time</div>
-            <div class="text-sm text-secondary-400">Streaming</div>
+            <div class="text-2xl font-bold text-accent-400">实时</div>
+            <div class="text-sm text-gray-400">流式传输</div>
           </div>
           <div class="text-center">
             <div class="text-2xl font-bold text-green-400">100%</div>
-            <div class="text-sm text-secondary-400">Private</div>
+            <div class="text-sm text-gray-400">私密</div>
           </div>
         </div>
       </div>
 
       <!-- Scroll Indicator -->
       <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
-        <BaseIcon name="chevron-down" class="w-6 h-6 text-secondary-400" />
+        <BaseIcon name="chevron-down" class="w-6 h-6 text-gray-400" />
       </div>
     </section>
 
-    <!-- Features Section -->
+    <!-- 功能特性章节 -->
     <section class="py-20 px-4">
       <div class="max-w-6xl mx-auto">
         <div class="text-center mb-16">
           <h2 class="text-3xl lg:text-4xl font-bold mb-4 gradient-text">
-            Powerful Features
+            强大的功能特性
           </h2>
-          <p class="text-lg text-secondary-300 max-w-2xl mx-auto">
-            Experience the next generation of AI interaction with advanced capabilities
+          <p class="text-lg text-gray-300 max-w-2xl mx-auto">
+            体验先进 AI 交互技术带来的下一代交互体验
           </p>
         </div>
 
@@ -159,10 +159,10 @@ onMounted(() => {
               <div class="w-16 h-16 bg-primary-500/20 rounded-lg flex items-center justify-center mx-auto mb-4">
                 <BaseIcon :name="feature.icon" class="w-8 h-8 text-primary-400" />
               </div>
-              <h3 class="text-xl font-semibold text-secondary-100 mb-2">
+              <h3 class="text-xl font-semibold text-gray-100 mb-2">
                 {{ feature.title }}
               </h3>
-              <p class="text-secondary-400">
+              <p class="text-gray-400">
                 {{ feature.description }}
               </p>
             </div>
@@ -171,15 +171,15 @@ onMounted(() => {
       </div>
     </section>
 
-    <!-- CTA Section -->
+    <!-- CTA 章节 -->
     <section class="py-20 px-4">
       <div class="max-w-4xl mx-auto text-center">
         <BaseCard variant="outlined" padding="lg">
           <h2 class="text-3xl font-bold mb-4 gradient-text">
-            Ready to Get Started?
+            准备开始了吗？
           </h2>
-          <p class="text-lg text-secondary-300 mb-8">
-            Join thousands of users already experiencing the future of AI interaction
+          <p class="text-lg text-gray-300 mb-8">
+            加入数千位用户体验 AI 交互未来的行列
           </p>
           <BaseButton
             variant="primary"
@@ -187,7 +187,7 @@ onMounted(() => {
             @click="startNewConversation('ronManus')"
           >
             <BaseIcon name="rocket" class="w-5 h-5 mr-2" />
-            Start Your First Conversation
+            开始您的第一次对话
           </BaseButton>
         </BaseCard>
       </div>

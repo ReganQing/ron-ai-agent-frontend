@@ -84,7 +84,7 @@ const handleDeleteSelected = async () => {
   if (!hasSelectedConversations.value) return
 
   const confirmDelete = confirm(
-    `Delete ${selectedCount.value} selected conversation${selectedCount.value !== 1 ? 's' : ''}? This action cannot be undone.`
+    `确定要删除选中的 ${selectedCount.value} 个对话吗？此操作无法撤销。`
   )
 
   if (!confirmDelete) return
@@ -103,11 +103,11 @@ const handleDeleteSelected = async () => {
     selectedConversations.value.clear()
 
     uiStore.showSuccess(
-      'Conversations deleted',
-      `${selectedCount.value} conversation${selectedCount.value !== 1 ? 's' : ''} removed`
+      '对话已删除',
+      `已删除 ${selectedCount.value} 个对话`
     )
   } catch (error) {
-    uiStore.showError('Delete failed', error instanceof Error ? error.message : 'Unknown error')
+    uiStore.showError('删除失败', error instanceof Error ? error.message : '未知错误')
   }
 }
 
@@ -154,23 +154,28 @@ onMounted(() => {
     :isOpen="props.isOpen"
     @close="handleClose"
     size="xl"
-    title="Session Manager"
+    title="会话管理器"
   >
     <div class="session-manager flex flex-col h-full max-h-[80vh]">
       <!-- Tabs -->
-      <div class="flex border-b border-secondary-700 mb-4">
+      <div class="flex border-b border-gray-800 mb-4">
         <button
           v-for="tab in ['conversations', 'search', 'export', 'stats'] as const"
           :key="tab"
           :class="[
-            'px-4 py-2 text-sm font-medium capitalize transition-colors',
+            'px-4 py-2 text-sm font-medium transition-colors',
             activeTab === tab
               ? 'text-primary-400 border-b-2 border-primary-400'
-              : 'text-secondary-400 hover:text-secondary-200'
+              : 'text-gray-400 hover:text-gray-200'
           ]"
           @click="handleTabChange(tab)"
         >
-          {{ tab }}
+          {{
+            tab === 'conversations' ? '对话列表' :
+            tab === 'search' ? '搜索' :
+            tab === 'export' ? '导入/导出' :
+            '统计'
+          }}
         </button>
       </div>
 
@@ -179,17 +184,17 @@ onMounted(() => {
         <!-- Conversations Tab -->
         <div v-if="activeTab === 'conversations'" class="space-y-4">
           <!-- Selection Controls -->
-          <div class="flex items-center justify-between p-3 bg-secondary-800 rounded-lg">
+          <div class="flex items-center justify-between p-3 bg-gray-900 rounded-lg">
             <div class="flex items-center space-x-3">
               <input
                 type="checkbox"
                 :checked="hasSelectedConversations"
                 :indeterminate="hasSelectedConversations && selectedConversations.size < chatStore.allConversations.length"
                 @change="handleSelectAll"
-                class="rounded border-secondary-600 text-primary-600 focus:ring-primary-500"
+                class="rounded border-gray-700 text-primary-600 focus:ring-primary-500"
               />
-              <span class="text-sm text-secondary-300">
-                {{ hasSelectedConversations ? `${selectedCount} selected` : 'Select conversations' }}
+              <span class="text-sm text-gray-300">
+                {{ hasSelectedConversations ? `已选择 ${selectedCount} 项` : '选择对话' }}
               </span>
             </div>
 
@@ -201,7 +206,7 @@ onMounted(() => {
                 :disabled="sessionManager.isExporting.value"
             >
               <BaseIcon name="trash-2" class="w-4 h-4 mr-1" />
-              Delete Selected
+              删除选中
             </BaseButton>
           </div>
 
@@ -211,7 +216,7 @@ onMounted(() => {
               v-for="conversation in chatStore.allConversations"
               :key="conversation.id"
               :class="[
-                'p-4 bg-secondary-800 rounded-lg cursor-pointer transition-all hover:bg-secondary-700',
+                'p-4 bg-gray-900 rounded-lg cursor-pointer transition-all hover:bg-gray-800',
                 chatStore.currentConversationId === conversation.id ? 'ring-2 ring-primary-500' : ''
               ]"
               @click="handleConversationClick(conversation.id)"
@@ -221,27 +226,27 @@ onMounted(() => {
                   type="checkbox"
                   :checked="selectedConversations.has(conversation.id)"
                   @click="handleSelectConversation(conversation.id, $event)"
-                  class="mt-1 rounded border-secondary-600 text-primary-600 focus:ring-primary-500"
+                  class="mt-1 rounded border-gray-700 text-primary-600 focus:ring-primary-500"
                 />
 
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center justify-between">
-                    <h3 class="font-medium text-secondary-100 truncate">
+                    <h3 class="font-medium text-gray-100 truncate">
                       {{ conversation.title }}
                     </h3>
-                    <span class="text-xs text-secondary-500">
-                      {{ (conversation.messages && conversation.messages.length) ? conversation.messages.length : 0 }} messages
+                    <span class="text-xs text-gray-500">
+                      {{ (conversation.messages && conversation.messages.length) ? conversation.messages.length : 0 }} 条消息
                     </span>
                   </div>
 
-                  <div class="flex items-center space-x-4 mt-1 text-xs text-secondary-400">
-                    <span>Model: {{ conversation.model }}</span>
-                    <span>Updated: {{ formatDate(conversation.updatedAt) }}</span>
+                  <div class="flex items-center space-x-4 mt-1 text-xs text-gray-400">
+                    <span>模型: {{ conversation.model }}</span>
+                    <span>更新: {{ formatDate(conversation.updatedAt) }}</span>
                   </div>
 
                   <p
                     v-if="conversation.messages?.length > 0"
-                    class="mt-2 text-sm text-secondary-300 line-clamp-2"
+                    class="mt-2 text-sm text-gray-300 line-clamp-2"
                   >
                     {{ conversation.messages![conversation.messages!.length - 1].content }}
                   </p>
@@ -251,9 +256,9 @@ onMounted(() => {
           </div>
 
           <div v-if="chatStore.allConversations.length === 0" class="text-center py-8">
-            <BaseIcon name="message-circle" class="w-12 h-12 mx-auto text-secondary-600 mb-3" />
-            <p class="text-secondary-400">No conversations yet</p>
-            <p class="text-sm text-secondary-500 mt-1">Start a new conversation to see it here</p>
+            <BaseIcon name="message-circle" class="w-12 h-12 mx-auto text-gray-600 mb-3" />
+            <p class="text-gray-400">还没有对话</p>
+            <p class="text-sm text-gray-500 mt-1">开始一个新对话后就会显示在这里</p>
           </div>
         </div>
 
@@ -261,12 +266,12 @@ onMounted(() => {
         <div v-if="activeTab === 'search'" class="space-y-4">
           <BaseInput
             v-model="sessionManager.searchQuery.value"
-            placeholder="Search conversations and messages..."
+            placeholder="搜索对话和消息…"
             type="search"
             clearable
           >
             <template #prefix>
-              <BaseIcon name="search" class="w-4 h-4 text-secondary-400" />
+              <BaseIcon name="search" class="w-4 h-4 text-gray-400" />
             </template>
           </BaseInput>
 
@@ -274,10 +279,10 @@ onMounted(() => {
             <div
               v-for="result in sessionManager.searchResults.value"
               :key="result.conversation.id"
-              class="p-4 bg-secondary-800 rounded-lg"
+              class="p-4 bg-gray-900 rounded-lg"
             >
               <h3
-                class="font-medium text-secondary-100 cursor-pointer hover:text-primary-400 mb-2"
+                class="font-medium text-gray-100 cursor-pointer hover:text-primary-400 mb-2"
                 @click="handleSearchResultClick(result.conversation.id)"
               >
                 {{ result.conversation.title }}
@@ -287,27 +292,27 @@ onMounted(() => {
                 <div
                   v-for="(match, index) in result.matches.slice(0, 3)"
                   :key="index"
-                  class="p-2 bg-secondary-700 rounded text-sm"
+                  class="p-2 bg-gray-800 rounded text-sm"
                 >
                   <div class="flex items-center justify-between mb-1">
-                    <span class="text-xs text-secondary-400">
+                    <span class="text-xs text-gray-400">
                       {{ match.message.role }} • {{ formatDate(match.message.timestamp) }}
                     </span>
                     <span class="text-xs text-primary-400">
-                      Score: {{ match.score }}
+                      匹配度: {{ match.score }}
                     </span>
                   </div>
                   <p
-                    class="text-secondary-200 line-clamp-2"
+                    class="text-gray-200 line-clamp-2"
                     v-html="match.highlightedContent"
                   ></p>
                 </div>
 
                 <div
                   v-if="result.matches.length > 3"
-                  class="text-xs text-secondary-500 text-center"
+                  class="text-xs text-gray-500 text-center"
                 >
-                  ... and {{ result.matches.length - 3 }} more matches
+                  ...还有 {{ result.matches.length - 3 }} 个匹配结果
                 </div>
               </div>
             </div>
@@ -317,21 +322,21 @@ onMounted(() => {
             v-else-if="sessionManager.searchQuery.value && !sessionManager.hasSearchResults.value"
             class="text-center py-8"
           >
-            <BaseIcon name="search" class="w-12 h-12 mx-auto text-secondary-600 mb-3" />
-            <p class="text-secondary-400">No results found</p>
-            <p class="text-sm text-secondary-500 mt-1">Try different search terms</p>
+            <BaseIcon name="search" class="w-12 h-12 mx-auto text-gray-600 mb-3" />
+            <p class="text-gray-400">未找到结果</p>
+            <p class="text-sm text-gray-500 mt-1">尝试不同的搜索词</p>
           </div>
         </div>
 
         <!-- Export Tab -->
         <div v-if="activeTab === 'export'" class="space-y-6">
           <div>
-            <h3 class="text-lg font-medium text-secondary-100 mb-4">Export Conversations</h3>
+            <h3 class="text-lg font-medium text-gray-100 mb-4">导出对话</h3>
 
             <div class="space-y-4">
               <div>
-                <label class="block text-sm font-medium text-secondary-300 mb-2">
-                  Export Format
+                <label class="block text-sm font-medium text-gray-300 mb-2">
+                  导出格式
                 </label>
                 <div class="grid grid-cols-3 gap-2">
                   <button
@@ -341,7 +346,7 @@ onMounted(() => {
                       'p-2 rounded-lg border transition-all',
                       exportFormat === format
                         ? 'border-primary-500 bg-primary-500/10 text-primary-400'
-                        : 'border-secondary-600 text-secondary-300 hover:border-secondary-500'
+                        : 'border-gray-700 text-gray-300 hover:border-gray-600'
                     ]"
                     @click="exportFormat = format"
                   >
@@ -360,13 +365,13 @@ onMounted(() => {
                   class="w-4 h-4 mr-2"
                   :class="{ 'animate-spin': sessionManager.isExporting.value }"
                 />
-                {{ sessionManager.isExporting ? 'Exporting...' : `Export as ${exportFormat.toUpperCase()}` }}
+                {{ sessionManager.isExporting ? '导出中…' : `导出为 ${exportFormat.toUpperCase()}` }}
               </BaseButton>
             </div>
           </div>
 
           <div>
-            <h3 class="text-lg font-medium text-secondary-100 mb-4">Import Conversations</h3>
+            <h3 class="text-lg font-medium text-gray-100 mb-4">导入对话</h3>
 
             <input
               ref="importFileRef"
@@ -387,17 +392,17 @@ onMounted(() => {
                 class="w-4 h-4 mr-2"
                 :class="{ 'animate-spin': sessionManager.isImporting.value }"
               />
-              {{ sessionManager.isImporting ? 'Importing...' : 'Import from File' }}
+              {{ sessionManager.isImporting ? '导入中…' : '从文件导入' }}
             </BaseButton>
           </div>
 
           <div>
-            <h3 class="text-lg font-medium text-secondary-100 mb-4">Archive Old Conversations</h3>
+            <h3 class="text-lg font-medium text-gray-100 mb-4">归档旧对话</h3>
 
             <div class="space-y-4">
               <div>
-                <label class="block text-sm font-medium text-secondary-300 mb-2">
-                  Archive conversations older than
+                <label class="block text-sm font-medium text-gray-300 mb-2">
+                  归档超过以下天数的对话
                 </label>
                 <div class="flex items-center space-x-2">
                   <input
@@ -405,9 +410,9 @@ onMounted(() => {
                     type="number"
                     min="1"
                     max="365"
-                    class="flex-1 px-3 py-2 bg-secondary-700 border border-secondary-600 rounded-lg text-secondary-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    class="flex-1 px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500"
                   />
-                  <span class="text-sm text-secondary-400">days</span>
+                  <span class="text-sm text-gray-400">天</span>
                 </div>
               </div>
 
@@ -417,7 +422,7 @@ onMounted(() => {
                 class="w-full"
               >
                 <BaseIcon name="archive" class="w-4 h-4 mr-2" />
-                Archive Old Conversations
+                归档旧对话
               </BaseButton>
             </div>
           </div>
@@ -425,55 +430,55 @@ onMounted(() => {
 
         <!-- Stats Tab -->
         <div v-if="activeTab === 'stats'" class="space-y-6">
-          <h3 class="text-lg font-medium text-secondary-100">Session Statistics</h3>
+          <h3 class="text-lg font-medium text-gray-100">会话统计</h3>
 
           <div v-if="sessionManager.sessionStats.value" class="grid grid-cols-2 gap-4">
-            <div class="p-4 bg-secondary-800 rounded-lg">
+            <div class="p-4 bg-gray-900 rounded-lg">
               <div class="text-2xl font-bold text-primary-400">
                 {{ sessionManager.sessionStats.value.totalConversations }}
               </div>
-              <div class="text-sm text-secondary-400">Total Conversations</div>
+              <div class="text-sm text-gray-400">总对话数</div>
             </div>
 
-            <div class="p-4 bg-secondary-800 rounded-lg">
+            <div class="p-4 bg-gray-900 rounded-lg">
               <div class="text-2xl font-bold text-primary-400">
                 {{ sessionManager.sessionStats.value.totalMessages }}
               </div>
-              <div class="text-sm text-secondary-400">Total Messages</div>
+              <div class="text-sm text-gray-400">总消息数</div>
             </div>
 
-            <div class="p-4 bg-secondary-800 rounded-lg">
+            <div class="p-4 bg-gray-900 rounded-lg">
               <div class="text-2xl font-bold text-primary-400">
                 {{ sessionManager.sessionStats.value.totalWords.toLocaleString() }}
               </div>
-              <div class="text-sm text-secondary-400">Total Words</div>
+              <div class="text-sm text-gray-400">总词数</div>
             </div>
 
-            <div class="p-4 bg-secondary-800 rounded-lg">
+            <div class="p-4 bg-gray-900 rounded-lg">
               <div class="text-2xl font-bold text-primary-400">
                 {{ sessionManager.sessionStats.value.averageMessagesPerConversation }}
               </div>
-              <div class="text-sm text-secondary-400">Avg Messages/Conv</div>
+              <div class="text-sm text-gray-400">平均消息数/对话</div>
             </div>
 
-            <div class="p-4 bg-secondary-800 rounded-lg">
+            <div class="p-4 bg-gray-900 rounded-lg">
               <div class="text-2xl font-bold text-primary-400">
                 {{ sessionManager.sessionStats.value.mostUsedModel }}
               </div>
-              <div class="text-sm text-secondary-400">Most Used Model</div>
+              <div class="text-sm text-gray-400">最常用模型</div>
             </div>
 
-            <div class="p-4 bg-secondary-800 rounded-lg">
+            <div class="p-4 bg-gray-900 rounded-lg">
               <div class="text-2xl font-bold text-primary-400">
                 {{ formatSessionDuration(sessionManager.sessionStats.value.sessionDuration) }}
               </div>
-              <div class="text-sm text-secondary-400">Session Duration</div>
+              <div class="text-sm text-gray-400">会话时长</div>
             </div>
           </div>
 
-          <div v-if="sessionManager.sessionStats.value?.lastActivity" class="p-4 bg-secondary-800 rounded-lg">
-            <div class="text-sm text-secondary-400 mb-1">Last Activity</div>
-            <div class="text-secondary-100">
+          <div v-if="sessionManager.sessionStats.value?.lastActivity" class="p-4 bg-gray-900 rounded-lg">
+            <div class="text-sm text-gray-400 mb-1">最后活动</div>
+            <div class="text-gray-100">
               {{ formatDate(sessionManager.sessionStats.value!.lastActivity!) }}
             </div>
           </div>
@@ -484,7 +489,7 @@ onMounted(() => {
             class="w-full"
           >
             <BaseIcon name="trash-2" class="w-4 h-4 mr-2" />
-            Clear All Conversations
+            清空所有对话
           </BaseButton>
         </div>
       </div>

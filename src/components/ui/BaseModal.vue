@@ -49,45 +49,45 @@ const closeModal = () => {
   <Teleport to="body">
     <Transition
       name="modal-backdrop"
-      enter-active-class="transition-all duration-300 ease-out"
+      enter-active-class="transition-all duration-normal ease-out"
       enter-from-class="opacity-0"
       enter-to-class="opacity-100"
-      leave-active-class="transition-all duration-200 ease-in"
+      leave-active-class="transition-all duration-fast ease-in"
       leave-from-class="opacity-100"
       leave-to-class="opacity-0"
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
+        class="fixed inset-0 z-modal-backdrop bg-black/50 backdrop-blur-sm"
         @click="closeOnBackdrop ? closeModal() : null"
       />
     </Transition>
 
     <Transition
       name="modal"
-      enter-active-class="transition-all duration-300 ease-out"
+      enter-active-class="transition-all duration-normal ease-out"
       enter-from-class="opacity-0 scale-95"
       enter-to-class="opacity-100 scale-100"
-      leave-active-class="transition-all duration-200 ease-in"
+      leave-active-class="transition-all duration-fast ease-in"
       leave-from-class="opacity-100 scale-100"
       leave-to-class="opacity-0 scale-95"
     >
       <div
         v-if="open"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="fixed inset-0 z-modal flex items-center justify-center p-4"
         @keydown.esc="closeOnEscape ? closeModal() : null"
       >
         <div
-          class="relative bg-secondary-800 border border-secondary-700 rounded-lg shadow-xl w-full max-h-[90vh] overflow-hidden"
+          class="relative bg-gray-900 dark:bg-gray-900 border border-gray-800 rounded-lg shadow-xl w-full max-h-[90vh] overflow-hidden"
           :class="sizeClasses"
         >
           <!-- Header -->
-          <div v-if="title || showCloseButton" class="flex items-center justify-between p-6 border-b border-secondary-700">
+          <div v-if="title || showCloseButton" class="flex items-center justify-between p-6 border-b border-gray-800">
             <div>
-              <h3 v-if="title" class="text-lg font-semibold text-secondary-100">
+              <h3 v-if="title" class="text-lg font-semibold text-gray-100">
                 {{ title }}
               </h3>
-              <p v-if="description" class="text-sm text-secondary-400 mt-1">
+              <p v-if="description" class="text-sm text-gray-400 mt-1">
                 {{ description }}
               </p>
             </div>
@@ -97,7 +97,7 @@ const closeModal = () => {
               variant="ghost"
               size="sm"
               @click="closeModal"
-              aria-label="Close modal"
+              aria-label="关闭模态框"
             >
               <BaseIcon name="x" class="w-5 h-5" />
             </BaseButton>
@@ -109,7 +109,7 @@ const closeModal = () => {
           </div>
 
           <!-- Footer (if provided) -->
-          <div v-if="$slots.footer" class="flex items-center justify-end p-6 border-t border-secondary-700 space-x-3">
+          <div v-if="$slots.footer" class="flex items-center justify-end p-6 border-t border-gray-800 space-x-3">
             <slot name="footer" />
           </div>
         </div>
@@ -119,24 +119,13 @@ const closeModal = () => {
 </template>
 
 <style scoped>
-/* Modal animations */
-.modal-enter-active,
-.modal-leave-active {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.modal-backdrop-enter-active,
-.modal-backdrop-leave-active {
-  transition: opacity 0.3s ease;
-}
-
-/* Reduced motion */
+/* 简化的动画样式 */
 @media (prefers-reduced-motion: reduce) {
   .modal-enter-active,
   .modal-leave-active,
   .modal-backdrop-enter-active,
   .modal-backdrop-leave-active {
-    transition-duration: 0.01ms;
+    transition-duration: 0.01ms !important;
   }
 }
 </style>

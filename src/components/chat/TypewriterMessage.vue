@@ -211,10 +211,10 @@ defineExpose({
       ref="scrollContainerRef"
       class="message-content max-h-96 overflow-y-auto pr-2"
       :class="{
-        'scrollbar-thin scrollbar-thumb-secondary-600 scrollbar-track-transparent': autoScrollEnabled
+        'scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-transparent': autoScrollEnabled
       }"
     >
-      <div class="whitespace-pre-wrap text-secondary-100 leading-relaxed">
+      <div class="whitespace-pre-wrap text-gray-100 leading-relaxed">
         {{ displayContent }}
         <!-- 打字光标 -->
         <span
@@ -224,7 +224,7 @@ defineExpose({
         <!-- 暂停指示器 -->
         <span
           v-if="typewriter.isPaused && !showFullText"
-          class="inline-block ml-2 text-secondary-500 text-xs"
+          class="inline-block ml-2 text-gray-500 text-xs"
         >
           ⏸ 已暂停
         </span>
@@ -234,12 +234,12 @@ defineExpose({
     <!-- 控制面板 -->
     <div
       v-if="showControls && isLongMessage"
-      class="controls-panel mt-3 flex items-center justify-between text-xs text-secondary-500"
+      class="controls-panel mt-3 flex items-center justify-between text-xs text-gray-500"
     >
       <!-- 进度信息 -->
       <div class="flex items-center space-x-3">
         <div class="flex items-center space-x-1">
-          <div class="w-20 bg-secondary-700 rounded-full h-1.5">
+          <div class="w-20 bg-gray-800 rounded-full h-1.5">
             <div
               class="bg-primary-500 h-1.5 rounded-full transition-all duration-300"
               :style="{ width: `${typewriterProgress}%` }"
@@ -258,7 +258,7 @@ defineExpose({
         <!-- 播放/暂停 -->
         <button
           @click="toggleTypewriter"
-          class="p-1 rounded hover:bg-secondary-700 transition-colors"
+          class="p-1 rounded hover:bg-gray-800 transition-colors"
           :title="typewriter.isPaused ? '继续 (空格)' : '暂停 (空格)'"
         >
           <BaseIcon
@@ -271,7 +271,7 @@ defineExpose({
         <button
           v-if="typewriter.isTyping"
           @click="showCompleteText"
-          class="p-1 rounded hover:bg-secondary-700 transition-colors"
+          class="p-1 rounded hover:bg-gray-800 transition-colors"
           title="立即显示 (ESC)"
         >
           <BaseIcon name="fast-forward" class="w-3 h-3" />
@@ -280,7 +280,7 @@ defineExpose({
         <!-- 重启 -->
         <button
           @click="restartTypewriter"
-          class="p-1 rounded hover:bg-secondary-700 transition-colors"
+          class="p-1 rounded hover:bg-gray-800 transition-colors"
           title="重新开始 (Ctrl+R)"
         >
           <BaseIcon name="refresh-cw" class="w-3 h-3" />
@@ -289,7 +289,7 @@ defineExpose({
         <!-- 自动滚动 -->
         <button
           @click="toggleAutoScroll"
-          class="p-1 rounded hover:bg-secondary-700 transition-colors"
+          class="p-1 rounded hover:bg-gray-800 transition-colors"
           :class="{ 'text-primary-400': autoScrollEnabled }"
           :title="autoScrollEnabled ? '关闭自动滚动' : '开启自动滚动'"
         >
@@ -301,7 +301,7 @@ defineExpose({
     <!-- 快捷键提示 (悬停时显示) -->
     <div
       v-if="isHovering && showControls"
-      class="absolute -top-8 left-0 bg-secondary-800 text-xs text-secondary-300 px-2 py-1 rounded shadow-lg"
+      class="absolute -top-8 left-0 bg-gray-900 text-xs text-gray-300 px-2 py-1 rounded shadow-lg"
     >
       空格: 暂停/继续 | ESC: 立即完成 | Ctrl+R: 重启
     </div>
@@ -327,12 +327,12 @@ defineExpose({
 }
 
 .message-content::-webkit-scrollbar-thumb {
-  background-color: rgb(107 114 128); /* secondary-600 */
+  background-color: rgb(107 114 128); /* gray-600 */
   border-radius: 2px;
 }
 
 .message-content::-webkit-scrollbar-thumb:hover {
-  background-color: rgb(75 85 99); /* secondary-700 */
+  background-color: rgb(75 85 99); /* gray-700 */
 }
 
 /* 打字机光标动画 */

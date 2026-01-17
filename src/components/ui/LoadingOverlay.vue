@@ -5,7 +5,7 @@ import { useUIStore } from '@/stores'
 const uiStore = useUIStore()
 
 const isLoading = computed(() => uiStore.isLoading())
-const loadingText = computed(() => 'Loading...')
+const loadingText = computed(() => 'Loading…')
 </script>
 
 <template>
@@ -23,27 +23,27 @@ const loadingText = computed(() => 'Loading...')
         v-if="isLoading"
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
       >
-        <div class="bg-secondary-800 rounded-lg p-6 shadow-xl border border-secondary-700 max-w-sm mx-4">
+        <div class="bg-gray-900 rounded-lg p-6 shadow-xl border border-gray-800 max-w-sm mx-4">
           <!-- Loading Spinner -->
           <div class="flex flex-col items-center space-y-4">
             <div class="relative">
               <div class="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
-              <div class="absolute inset-0 w-12 h-12 border-4 border-secondary-600 border-t-transparent rounded-full animate-spin animation-delay-150"></div>
+              <div class="absolute inset-0 w-12 h-12 border-4 border-gray-700 border-t-transparent rounded-full animate-spin animation-delay-150"></div>
             </div>
 
             <!-- Loading Text -->
             <div class="text-center">
-              <h3 class="text-lg font-medium text-secondary-100">
+              <h3 class="text-lg font-medium text-gray-100">
                 {{ loadingText }}
               </h3>
-              <p class="text-sm text-secondary-400 mt-1">
-                Please wait a moment...
+              <p class="text-sm text-gray-400 mt-1">
+                Please wait a moment…
               </p>
             </div>
 
             <!-- Progress Indicator (if available) -->
-            <div class="w-full bg-secondary-700 rounded-full h-2 overflow-hidden">
-              <div class="h-full bg-gradient-to-r from-primary-500 to-accent-500 rounded-full animate-pulse" style="width: 60%;"></div>
+            <div class="w-full bg-gray-800 rounded-full h-2 overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-primary-500 to-primary-700 rounded-full animate-pulse" style="width: 60%;"></div>
             </div>
           </div>
         </div>

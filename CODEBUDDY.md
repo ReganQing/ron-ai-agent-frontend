@@ -175,3 +175,14 @@ The project implements a comprehensive request optimization system detailed in R
 5. **Three.js background**: The 3D particle system background is configurable via settings. Changes to intensity or shape are persisted.
 
 6. **Voice integration**: Web Speech API is used for voice commands and synthesis. Check browser compatibility as not all browsers support these features equally.
+
+## 代码审查
+
+### 文档编写
+
+1. 每次做完代码审查都应该更新代码审查文件 `CODE_REVIEW.md`
+
+### 缺陷修复 
+
+1. 按照测试驱动开发原则，对于代码逻辑类的缺陷应该先生成相关单元测试
+2. 再按照优先级程度修复检查出来的缺陷，运行对应单元测试，如果不通过就返工

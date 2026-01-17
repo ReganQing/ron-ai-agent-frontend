@@ -27,7 +27,7 @@ const navigateTo = (path: string) => {
   <aside
     v-show="uiStore.sidebarOpen || !uiStore.isMobile"
     data-sidebar
-    class="sidebar fixed top-16 left-0 z-30 w-64 h-[calc(100vh-4rem)] bg-secondary-800 border-r border-secondary-700 transition-transform duration-300 ease-in-out"
+    class="sidebar fixed top-16 left-0 z-30 w-64 h-[calc(100vh-4rem)] bg-gray-900 border-r border-gray-800 transition-transform duration-300 ease-in-out"
     :class="{
       'translate-x-0': uiStore.sidebarOpen || !uiStore.isMobile,
       '-translate-x-full': !uiStore.sidebarOpen && uiStore.isMobile
@@ -43,7 +43,7 @@ const navigateTo = (path: string) => {
     <!-- Sidebar Content -->
     <div class="relative h-full flex flex-col">
       <!-- New Conversation Button -->
-      <div class="p-4 border-b border-secondary-700">
+      <div class="p-4 border-b border-gray-800">
         <BaseButton
           variant="primary"
           size="sm"
@@ -51,21 +51,21 @@ const navigateTo = (path: string) => {
           @click="newConversation"
         >
           <BaseIcon name="plus" class="w-4 h-4 mr-2" />
-          New Conversation
+          新建对话
         </BaseButton>
       </div>
 
       <!-- Conversation List -->
       <div class="flex-1 overflow-y-auto p-4">
-        <h3 class="text-sm font-medium text-secondary-400 mb-3">Recent Conversations</h3>
-        <div v-if="chatStore.allConversations.length === 0" class="text-sm text-secondary-500 text-center py-8">
-          No conversations yet. Start a new one!
+        <h3 class="text-sm font-medium text-gray-400 mb-3">最近对话</h3>
+        <div v-if="chatStore.allConversations.length === 0" class="text-sm text-gray-500 text-center py-8">
+          还没有对话。开始一个新对话吧！
         </div>
         <!-- Conversation items will be added here -->
       </div>
 
       <!-- Bottom Navigation -->
-      <div class="p-4 border-t border-secondary-700 space-y-2">
+      <div class="p-4 border-t border-gray-800 space-y-2">
         <BaseButton
           variant="ghost"
           size="sm"
@@ -74,7 +74,7 @@ const navigateTo = (path: string) => {
           :class="{ 'bg-primary-600/20 text-primary-400': route.path === '/' }"
         >
           <BaseIcon name="home" class="w-4 h-4 mr-2" />
-          Home
+          首页
         </BaseButton>
         <BaseButton
           variant="ghost"
@@ -84,7 +84,7 @@ const navigateTo = (path: string) => {
           :class="{ 'bg-primary-600/20 text-primary-400': isChatPage }"
         >
           <BaseIcon name="message-circle" class="w-4 h-4 mr-2" />
-          All Chats
+          所有聊天
         </BaseButton>
         <BaseButton
           variant="ghost"
@@ -94,7 +94,7 @@ const navigateTo = (path: string) => {
           :class="{ 'bg-primary-600/20 text-primary-400': route.path === '/settings' }"
         >
           <BaseIcon name="settings" class="w-4 h-4 mr-2" />
-          Settings
+          设置
         </BaseButton>
       </div>
     </div>
@@ -117,10 +117,10 @@ const navigateTo = (path: string) => {
 }
 
 .overflow-y-auto::-webkit-scrollbar-thumb {
-  @apply bg-secondary-600 rounded-full;
+  @apply bg-gray-700 rounded-full;
 }
 
 .overflow-y-auto::-webkit-scrollbar-thumb:hover {
-  @apply bg-secondary-500;
+  @apply bg-gray-600;
 }
 </style>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { useSettingsStore, useUIStore } from '@/stores'
-import { voiceService } from '@/services'
+import { voiceUtils } from '@/utils/voice-utils'
 import { BaseButton, BaseInput } from '@/components/ui'
 import type { VoiceSettings } from '@/types'
 
@@ -37,50 +37,50 @@ const formData = ref<VoiceSettings>({
 })
 
 // Computed properties
-const isSupported = computed(() => voiceService.isVoiceSupported())
+const isSupported = computed(() => voiceUtils.isVoiceSupported())
 const hasPermission = computed(() => {
   // Check permission status asynchronously
   return true // Simplified for now
 })
 
 const languageOptions = [
-  { value: 'en-US', label: 'English (US)' },
-  { value: 'en-GB', label: 'English (UK)' },
-  { value: 'zh-CN', label: 'Chinese (Simplified)' },
-  { value: 'zh-TW', label: 'Chinese (Traditional)' },
-  { value: 'ja-JP', label: 'Japanese' },
-  { value: 'ko-KR', label: 'Korean' },
-  { value: 'es-ES', label: 'Spanish' },
-  { value: 'fr-FR', label: 'French' },
-  { value: 'de-DE', label: 'German' },
-  { value: 'it-IT', label: 'Italian' },
-  { value: 'pt-BR', label: 'Portuguese (Brazil)' },
-  { value: 'ru-RU', label: 'Russian' }
+  { value: 'en-US', label: '英语 (美国)' },
+  { value: 'en-GB', label: '英语 (英国)' },
+  { value: 'zh-CN', label: '中文 (简体)' },
+  { value: 'zh-TW', label: '中文 (繁体)' },
+  { value: 'ja-JP', label: '日语' },
+  { value: 'ko-KR', label: '韩语' },
+  { value: 'es-ES', label: '西班牙语' },
+  { value: 'fr-FR', label: '法语' },
+  { value: 'de-DE', label: '德语' },
+  { value: 'it-IT', label: '意大利语' },
+  { value: 'pt-BR', label: '葡萄牙语 (巴西)' },
+  { value: 'ru-RU', label: '俄语' }
 ]
 
 const rateLabel = computed(() => {
-  if (formData.value.rate < 0.8) return 'Slow'
-  if (formData.value.rate > 1.2) return 'Fast'
-  return 'Normal'
+  if (formData.value.rate < 0.8) return '慢速'
+  if (formData.value.rate > 1.2) return '快速'
+  return '正常'
 })
 
 const pitchLabel = computed(() => {
-  if (formData.value.pitch < 0.8) return 'Low'
-  if (formData.value.pitch > 1.2) return 'High'
-  return 'Normal'
+  if (formData.value.pitch < 0.8) return '低沉'
+  if (formData.value.pitch > 1.2) return '高昂'
+  return '正常'
 })
 
 const volumeLabel = computed(() => {
-  if (formData.value.volume < 0.3) return 'Quiet'
-  if (formData.value.volume > 0.8) return 'Loud'
-  return 'Normal'
+  if (formData.value.volume < 0.3) return '安静'
+  if (formData.value.volume > 0.8) return '响亮'
+  return '正常'
 })
 
 // Methods
 const loadVoices = () => {
   if (!isSupported.value) return
 
-  const voices = voiceService.getAvailableVoices()
+  const voices = voiceUtils.getAvailableVoices()
   const filteredVoices = voices.filter(voice =>
     voice.lang.startsWith(formData.value.language.split('-')[0])
   )
@@ -138,9 +138,9 @@ const testVoice = async () => {
 
   try {
     isTesting.value = true
-    await voiceService.testVoice('This is a test of the voice settings. You can adjust the rate, pitch, and volume to your preference.')
+    await voiceUtils.testVoice('这是语音设置的测试。您可以调整语速、音调和音量以获得最佳体验。')
   } catch (error) {
-    uiStore.showError('Voice test failed', error instanceof Error ? error.message : 'Unknown error')
+    uiStore.showError('语音测试失败', error instanceof Error ? error.message : '未知错误')
   } finally {
     isTesting.value = false
   }
@@ -149,15 +149,15 @@ const testVoice = async () => {
 const requestMicrophonePermission = async () => {
   try {
     isLoading.value = true
-    const granted = await voiceService.requestMicrophonePermission()
+    const granted = await voiceUtils.requestMicrophonePermission()
 
     if (granted) {
-      uiStore.showSuccess('Microphone permission granted', 'You can now use voice commands.')
+      uiStore.showSuccess('麦克风权限已授予', '您现在可以使用语音命令了。')
     } else {
-      uiStore.showError('Permission denied', 'Microphone permission is required for voice commands.')
+      uiStore.showError('权限被拒绝', '使用语音命令需要麦克风权限。')
     }
   } catch (error) {
-    uiStore.showError('Permission request failed', error instanceof Error ? error.message : 'Unknown error')
+    uiStore.showError('权限请求失败', error instanceof Error ? error.message : '未知错误')
   } finally {
     isLoading.value = false
   }
@@ -190,14 +190,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-if="show" class="voice-settings bg-secondary-800 rounded-lg p-6 border border-secondary-700">
+  <div v-if="show" class="voice-settings bg-gray-900 rounded-lg p-6 border border-gray-800">
     <div class="flex items-center justify-between mb-6">
-      <h3 class="text-lg font-semibold text-secondary-100">Voice Settings</h3>
+      <h3 class="text-lg font-semibold text-gray-100">语音设置</h3>
       <BaseButton
         variant="ghost"
         size="xs"
         @click="emit('close')"
-        aria-label="Close settings"
+        aria-label="关闭设置"
       >
         ×
       </BaseButton>
@@ -215,10 +215,10 @@ onMounted(() => {
           <p class="text-sm font-medium" :class="[
             isSupported ? 'text-green-400' : 'text-red-400'
           ]">
-            {{ isSupported ? 'Voice features available' : 'Voice features not supported' }}
+            {{ isSupported ? '语音功能可用' : '语音功能不支持' }}
           </p>
-          <p class="text-xs text-secondary-400">
-            {{ isSupported ? 'Your browser supports speech synthesis and recognition' : 'Your browser does not support voice features' }}
+          <p class="text-xs text-gray-400">
+            {{ isSupported ? '您的浏览器支持语音合成和识别' : '您的浏览器不支持语音功能' }}
           </p>
         </div>
       </div>
@@ -227,7 +227,7 @@ onMounted(() => {
     <div v-if="!isSupported" class="mb-6">
       <div class="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4">
         <p class="text-sm text-yellow-400">
-          Voice features require a modern browser with Web Speech API support.
+          语音功能需要支持 Web Speech API 的现代浏览器。
         </p>
       </div>
     </div>
@@ -236,8 +236,8 @@ onMounted(() => {
       <!-- Enable Voice -->
       <div class="flex items-center justify-between">
         <div>
-          <label class="text-sm font-medium text-secondary-100">Enable Voice Features</label>
-          <p class="text-xs text-secondary-400">Use speech-to-text and text-to-speech</p>
+          <label class="text-sm font-medium text-gray-100">启用语音功能</label>
+          <p class="text-xs text-gray-400">使用语音转文字和文字转语音</p>
         </div>
         <label class="relative inline-flex items-center cursor-pointer">
         <input
@@ -252,11 +252,11 @@ onMounted(() => {
 
       <!-- Language Selection -->
       <div>
-        <label class="block text-sm font-medium text-secondary-100 mb-2">Language</label>
+        <label class="block text-sm font-medium text-gray-100 mb-2">语言</label>
         <select
           :value="formData.language"
           @change="handleLanguageChange(($event.target as HTMLSelectElement).value)"
-          class="w-full px-3 py-2 bg-secondary-700 border border-secondary-600 rounded-md text-secondary-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+          class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
         >
           <option v-for="option in languageOptions" :key="option.value" :value="option.value">
             {{ option.label }}
@@ -266,14 +266,14 @@ onMounted(() => {
 
       <!-- Voice Selection -->
       <div>
-        <label class="block text-sm font-medium text-secondary-100 mb-2">Voice</label>
+        <label class="block text-sm font-medium text-gray-100 mb-2">语音</label>
         <select
           :value="selectedVoiceIndex"
           @change="handleVoiceChange(Number(($event.target as HTMLSelectElement).value))"
           :disabled="availableVoices.length === 0"
-          class="w-full px-3 py-2 bg-secondary-700 border border-secondary-600 rounded-md text-secondary-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+          class="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <option v-if="availableVoices.length === 0" value="">No voices available</option>
+          <option v-if="availableVoices.length === 0" value="">无可用语音</option>
           <option
             v-for="(voice, index) in availableVoices"
             :key="index"
@@ -283,15 +283,15 @@ onMounted(() => {
           </option>
         </select>
         <p v-if="availableVoices.length === 0" class="text-xs text-yellow-400 mt-1">
-          No voices available for the selected language
+          所选语言没有可用语音
         </p>
       </div>
 
       <!-- Rate Control -->
       <div>
         <div class="flex items-center justify-between mb-2">
-          <label class="text-sm font-medium text-secondary-100">Speaking Rate</label>
-          <span class="text-xs text-secondary-400">{{ rateLabel }}</span>
+          <label class="text-sm font-medium text-gray-100">语速</label>
+          <span class="text-xs text-gray-400">{{ rateLabel }}</span>
         </div>
         <input
           type="range"
@@ -300,20 +300,20 @@ onMounted(() => {
           step="0.1"
           :value="formData.rate"
           @input="handleRateChange(Number(($event.target as HTMLInputElement).value))"
-          class="w-full h-2 bg-secondary-700 rounded-lg appearance-none cursor-pointer"
+          class="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer"
         >
-        <div class="flex justify-between text-xs text-secondary-500 mt-1">
-          <span>Slow</span>
-          <span>Normal</span>
-          <span>Fast</span>
+        <div class="flex justify-between text-xs text-gray-500 mt-1">
+          <span>慢</span>
+          <span>正常</span>
+          <span>快</span>
         </div>
       </div>
 
       <!-- Pitch Control -->
       <div>
         <div class="flex items-center justify-between mb-2">
-          <label class="text-sm font-medium text-secondary-100">Pitch</label>
-          <span class="text-xs text-secondary-400">{{ pitchLabel }}</span>
+          <label class="text-sm font-medium text-gray-100">音调</label>
+          <span class="text-xs text-gray-400">{{ pitchLabel }}</span>
         </div>
         <input
           type="range"
@@ -322,20 +322,20 @@ onMounted(() => {
           step="0.1"
           :value="formData.pitch"
           @input="handlePitchChange(Number(($event.target as HTMLInputElement).value))"
-          class="w-full h-2 bg-secondary-700 rounded-lg appearance-none cursor-pointer"
+          class="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer"
         >
-        <div class="flex justify-between text-xs text-secondary-500 mt-1">
-          <span>Low</span>
-          <span>Normal</span>
-          <span>High</span>
+        <div class="flex justify-between text-xs text-gray-500 mt-1">
+          <span>低</span>
+          <span>正常</span>
+          <span>高</span>
         </div>
       </div>
 
       <!-- Volume Control -->
       <div>
         <div class="flex items-center justify-between mb-2">
-          <label class="text-sm font-medium text-secondary-100">Volume</label>
-          <span class="text-xs text-secondary-400">{{ volumeLabel }}</span>
+          <label class="text-sm font-medium text-gray-100">音量</label>
+          <span class="text-xs text-gray-400">{{ volumeLabel }}</span>
         </div>
         <input
           type="range"
@@ -344,17 +344,17 @@ onMounted(() => {
           step="0.1"
           :value="formData.volume"
           @input="handleVolumeChange(Number(($event.target as HTMLInputElement).value))"
-          class="w-full h-2 bg-secondary-700 rounded-lg appearance-none cursor-pointer"
+          class="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer"
         >
-        <div class="flex justify-between text-xs text-secondary-500 mt-1">
-          <span>Quiet</span>
-          <span>Normal</span>
-          <span>Loud</span>
+        <div class="flex justify-between text-xs text-gray-500 mt-1">
+          <span>安静</span>
+          <span>正常</span>
+          <span>响亮</span>
         </div>
       </div>
 
       <!-- Action Buttons -->
-      <div class="flex flex-wrap gap-3 pt-4 border-t border-secondary-700">
+      <div class="flex flex-wrap gap-3 pt-4 border-t border-gray-800">
         <BaseButton
           variant="primary"
           size="sm"
@@ -363,7 +363,7 @@ onMounted(() => {
           @click="testVoice"
         >
           <BaseIcon name="volume-2" class="w-4 h-4 mr-2" />
-          Test Voice
+          测试语音
         </BaseButton>
 
         <BaseButton
@@ -374,7 +374,7 @@ onMounted(() => {
           @click="requestMicrophonePermission"
         >
           <BaseIcon name="mic" class="w-4 h-4 mr-2" />
-          Microphone Permission
+          麦克风权限
         </BaseButton>
 
         <BaseButton
@@ -382,7 +382,7 @@ onMounted(() => {
           size="sm"
           @click="resetToDefaults"
         >
-          Reset to Defaults
+          恢复默认设置
         </BaseButton>
       </div>
     </div>

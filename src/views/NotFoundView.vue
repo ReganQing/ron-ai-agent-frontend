@@ -7,8 +7,8 @@ import { BaseButton, BaseIcon } from '@/components/ui'
     <div class="text-center max-w-md">
       <div class="mb-8">
         <h1 class="text-6xl font-bold text-primary-400 mb-4">404</h1>
-        <h2 class="text-2xl font-semibold text-secondary-100 mb-4">Page Not Found</h2>
-        <p class="text-secondary-400 mb-8">
+        <h2 class="text-2xl font-semibold text-gray-100 mb-4">Page Not Found</h2>
+        <p class="text-gray-400 mb-8">
           The page you're looking for doesn't exist or has been moved.
         </p>
       </div>
@@ -27,7 +27,7 @@ import { BaseButton, BaseIcon } from '@/components/ui'
         </div>
       </div>
 
-      <div class="mt-12 text-sm text-secondary-500">
+      <div class="mt-12 text-sm text-gray-500">
         <p>Lost? Let our AI guide you back home.</p>
       </div>
     </div>

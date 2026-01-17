@@ -10,14 +10,16 @@ import router from './router'
 // Initialize stores
 import { useChatStore, useSettingsStore, useUIStore } from '@/stores'
 
-// Request management imports
-import { globalRequestManager } from '@/utils/request-manager'
-import { requestDeduplicationManager } from '@/utils/request-deduplication'
+// 旧架构的 request-manager 已在 Phase 1 中移除
+// 新架构使用 ChatClient + SSEManager + HttpClient
 
 const app = createApp(App)
 
+// Create Pinia instance once
+const pinia = createPinia()
+
 // Plugins
-app.use(createPinia())
+app.use(pinia)
 app.use(router)
 
 // Global properties
@@ -26,9 +28,6 @@ app.config.globalProperties.$gsap = gsap
 // Add global error handler for unhandled promise rejections
 app.config.errorHandler = (error, instance, info) => {
   console.error('Global error handler:', error, info)
-
-  // Cancel all active requests on unhandled errors
-  globalRequestManager.cancelAllRequests()
 }
 
 // Add unhandled promise rejection handler
@@ -36,10 +35,6 @@ window.addEventListener('unhandledrejection', (event) => {
   console.error('Unhandled promise rejection:', event.reason)
   event.preventDefault()
 })
-
-// Initialize stores
-const pinia = createPinia()
-app.use(pinia)
 
 // Initialize stores after plugin installation
 const chatStore = useChatStore()
@@ -58,27 +53,12 @@ setTimeout(() => {
 
 // Set up cleanup on page unload
 window.addEventListener('beforeunload', () => {
-  console.log('Cleaning up requests before page unload...')
-  globalRequestManager.cancelAllRequests()
+  console.log('Cleaning up before page unload...')
+  // 新架构中，ChatClient 会自动管理连接清理
 })
 
-// Set up visibility change handler to pause/resume requests when tab becomes hidden/visible
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    console.log('Page hidden, pausing health checks...')
-  } else {
-    console.log('Page visible, resuming health checks...')
-    globalRequestManager.healthCheck()
-  }
-})
-
-// Development: expose request managers to window for debugging
+// Development: expose app instance for debugging
 if (import.meta.env.DEV) {
-  (window as any).requestManager = globalRequestManager
-  (window as any).deduplicationManager = requestDeduplicationManager
-
-  // Import test functions in development
-  import('./utils/test-request-optimization').then(tests => {
-    (window as any).requestOptimizationTests = tests
-  })
+  (window as any).app = app
+  (window as any).pinia = pinia
 }

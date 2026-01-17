@@ -2,6 +2,7 @@
 export * from './api'
 export * from './common'
 export * from './three'
+export * from './chat'
 
 // Re-export commonly used external types
 export type { Ref, ComputedRef, App } from 'vue'

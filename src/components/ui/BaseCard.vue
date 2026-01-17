@@ -2,9 +2,9 @@
 import { computed } from 'vue'
 
 interface Props {
-  variant?: 'default' | 'outlined' | 'elevated' | 'ghost'
-  padding?: 'none' | 'sm' | 'md' | 'lg'
-  rounded?: boolean
+  variant?: 'default' | 'outlined' | 'elevated' | 'flat'
+  padding?: 'none' | 'sm' | 'md' | 'lg' | 'xl'
+  rounded?: 'none' | 'sm' | 'md' | 'lg' | 'xl'
   hover?: boolean
   clickable?: boolean
 }
@@ -12,43 +12,78 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   variant: 'default',
   padding: 'md',
-  rounded: true,
+  rounded: 'lg',
   hover: false,
   clickable: false
 })
 
 const classes = computed(() => {
-  const base = ['relative']
+  const base = ['relative', 'transition-all', 'duration-fast', 'ease-out']
 
-  // Variant classes
+  // 变体样式 - 简化设计
   const variantClasses = {
-    default: ['bg-secondary-800 border border-secondary-700'],
-    outlined: ['bg-transparent border-2 border-secondary-700'],
-    elevated: ['bg-secondary-800 border border-secondary-700 shadow-lg'],
-    ghost: ['bg-transparent']
+    default: [
+      'bg-white dark:bg-gray-900',
+      'border border-gray-200 dark:border-gray-800',
+      'shadow-sm'
+    ],
+    outlined: [
+      'bg-white dark:bg-gray-900',
+      'border-2 border-gray-300 dark:border-gray-700',
+      'shadow-none'
+    ],
+    elevated: [
+      'bg-white dark:bg-gray-900',
+      'border border-gray-200 dark:border-gray-800',
+      'shadow-md'
+    ],
+    flat: [
+      'bg-transparent',
+      'border-none',
+      'shadow-none'
+    ]
   }
 
-  // Padding classes
+  // 内边距 - 统一规范
   const paddingClasses = {
     none: [''],
     sm: ['p-3'],
     md: ['p-4'],
-    lg: ['p-6']
+    lg: ['p-6'],
+    xl: ['p-8']
   }
 
-  // Modifier classes
-  const modifierClasses = []
-  if (props.rounded) {
-    modifierClasses.push('rounded-lg')
+  // 圆角 - 统一规范
+  const radiusClasses = {
+    none: ['rounded-none'],
+    sm: ['rounded-sm'],
+    md: ['rounded'],
+    lg: ['rounded-lg'],
+    xl: ['rounded-xl']
   }
+
+  // 修饰符
+  const modifierClasses = []
   if (props.hover) {
-    modifierClasses.push('transition-all duration-200 hover:border-secondary-600 hover:shadow-md')
+    modifierClasses.push(
+      'hover:shadow-md',
+      'hover:border-gray-300 dark:hover:border-gray-700'
+    )
   }
   if (props.clickable) {
-    modifierClasses.push('cursor-pointer hover:bg-secondary-700')
+    modifierClasses.push(
+      'cursor-pointer',
+      'hover:bg-gray-50 dark:hover:bg-gray-800'
+    )
   }
 
-  return [...base, ...variantClasses[props.variant], ...paddingClasses[props.padding], ...modifierClasses]
+  return [
+    ...base,
+    ...variantClasses[props.variant],
+    ...paddingClasses[props.padding],
+    ...radiusClasses[props.rounded],
+    ...modifierClasses
+  ]
 })
 </script>
 
@@ -59,9 +94,16 @@ const classes = computed(() => {
 </template>
 
 <style scoped>
-/* Additional card styles if needed */
+/* 玻璃态效果（可选） */
 .card {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* 减少动画 */
+@media (prefers-reduced-motion: reduce) {
+  div {
+    transition: none;
+  }
 }
 </style>

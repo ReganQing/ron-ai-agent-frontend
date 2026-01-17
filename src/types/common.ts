@@ -32,7 +32,7 @@ export type Theme = 'light' | 'dark' | 'auto'
 export type ColorScheme = 'blue' | 'green' | 'purple' | 'pink' | 'orange'
 
 // Loading States
-export type LoadingState = 'idle' | 'loading' | 'success' | 'error'
+export type LoadingState = 'idle' | 'loading' | 'completed' | 'success' | 'error'
 
 // Position Types
 export interface Position {

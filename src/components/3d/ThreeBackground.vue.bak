@@ -1,0 +1,56 @@
+/**
+ * Three.js 3D 背景组件（性能优化版）
+ *
+ * @description
+ * 优化后的 3D 粒子背景，支持：
+ * - 动态粒子数量（根据设备性能）
+ * - 性能监控（FPS）
+ * - 自动降级到节能模式
+ * - 渲染优化（关闭 stencil）
+ *
+ * @features
+ * - 高性能模式：300 个粒子
+ * - 中等模式：150 个粒子（默认）
+ * - 低功耗模式：50 个粒子
+ * - 实时 FPS 显示（开发模式）
+ * - 动态质量调整
+ */
+
+import { computed, ref, onMounted, onUnmounted, toRefs, watch, h } from 'vue'
+import * as THREE from 'three'
+import { useSettingsStore } from '@/stores'
+import { createParticleSystem, setupLighting, handleResize as resizeRenderer } from '@/utils/three-helpers'
+import type { ParticleSystem, SceneConfig } from '@/types'
+
+/**
+ * 性能等级类型
+ */
+type PerformanceMode = 'high' | 'medium' | 'low'
+
+/**
+ * 性能配置
+ */
+interface PerformanceConfig {
+  particleCount: number
+  renderInterval: number // 帧间隔（毫秒）
+  maxFps: number // 最大帧率
+  enableFpsControl: boolean // 是否启用帧率限制
+  enableOptimizations: boolean // 是否启用优化
+}
+
+/**
+ * 性能等级配置
+ */
+const PERFORMANCE_CONFIGS: Record<3: PerformanceMode, PerformanceConfig> = {
+  high: {
+    particleCount: 300,
+    renderInterval: 1000, // 每秒最多 1 帧（1000ms）
+    maxFps: 60,
+    enableFpsControl: true,
+    enableOptimizations: true
+  },
+  medium: {
+    particleCount: 150,
+    renderInterval: 1000,
+    maxFps: 30,
+   进阶...

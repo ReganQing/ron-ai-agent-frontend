@@ -1,13 +1,48 @@
 <script setup lang="ts">
+/**
+ * MessageBubble 组件
+ *
+ * @description
+ * 显示聊天消息的气泡组件，支持用户消息和AI助手消息。
+ * 集成了DOMPurify进行XSS防护，支持消息展开/折叠、复制、重试和删除操作。
+ *
+ * @features
+ * - XSS防护：使用DOMPurify过滤HTML内容
+ * - 消息展开：长消息支持展开/折叠
+ * - 快捷操作：复制、重试、删除消息
+ * - 流式标记：显示流式响应状态
+ * - 时间戳：显示消息发送时间
+ * - 工具调用：显示AI工具调用信息
+ *
+ * @example
+ * ```vue
+ * <MessageBubble
+ *   :message="chatMessage"
+ *   :is-streaming="false"
+ *   :show-timestamp="true"
+ *   @copy="handleCopy"
+ *   @retry="handleRetry"
+ *   @delete="handleDelete"
+ * />
+ * ```
+ */
 import { computed, ref, nextTick, onMounted } from 'vue'
 import type { ChatMessage, ToolCall } from '@/types'
 import { BaseButton, BaseIcon } from '@/components/ui'
 import { timeAgo, truncateText } from '@/utils'
+import DOMPurify from 'dompurify'
 
+/**
+ * 组件Props
+ */
 interface Props {
+  /** 聊天消息对象 */
   message: ChatMessage
+  /** 是否正在流式输出 */
   isStreaming?: boolean
+  /** 是否显示时间戳 */
   showTimestamp?: boolean
+  /** 是否显示操作按钮 */
   showActions?: boolean
 }
 
@@ -17,9 +52,15 @@ const props = withDefaults(defineProps<Props>(), {
   showActions: true
 })
 
+/**
+ * 组件事件
+ */
 const emit = defineEmits<{
+  /** 复制消息内容 */
   copy: [content: string]
+  /** 重试发送消息 */
   retry: [messageId: string]
+  /** 删除消息 */
   delete: [messageId: string]
 }>()
 
@@ -46,7 +87,7 @@ const formattedContent = computed(() => {
   // Simple markdown-like formatting
   content = content.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
   content = content.replace(/\*(.*?)\*/g, '<em>$1</em>')
-  content = content.replace(/`(.*?)`/g, '<code class="bg-secondary-700 px-1 py-0.5 rounded text-sm">$1</code>')
+  content = content.replace(/`(.*?)`/g, '<code class="bg-gray-800 px-1 py-0.5 rounded text-sm">$1</code>')
 
   // Handle newlines
   content = content.replace(/\n/g, '<br>')
@@ -54,12 +95,19 @@ const formattedContent = computed(() => {
   return content
 })
 
-const displayedContent = computed(() => {
+// 消毒 HTML 内容以防止 XSS 攻击
+const sanitizedContent = computed(() => {
   const content = formattedContent.value
-  if (!isExpanded.value && content.length > 500) {
-    return truncateText(content.replace(/<[^>]*>/g, ''), 500)
-  }
-  return content
+  const displayContent = !isExpanded.value && content.length > 500
+    ? truncateText(content.replace(/<[^>]*>/g, ''), 500)
+    : content
+
+  // 配置 DOMPurify 允许的标签和属性
+  return DOMPurify.sanitize(displayContent, {
+    ALLOWED_TAGS: ['strong', 'em', 'code', 'br', 'p', 'ul', 'ol', 'li', 'blockquote', 'pre'],
+    ALLOWED_ATTR: ['class'],
+    ALLOW_DATA_ATTR: false,
+  })
 })
 
 const shouldShowExpand = computed(() => {
@@ -100,7 +148,12 @@ const toggleExpand = () => {
 onMounted(async () => {
   await nextTick()
   if (messageRef.value) {
-    messageRef.value.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    // 检查用户是否偏好减少动画
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    messageRef.value.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      block: 'nearest'
+    })
   }
 })
 </script>
@@ -108,7 +161,7 @@ onMounted(async () => {
 <template>
   <div ref="messageRef" :class="bubbleClass">
     <!-- Message Header -->
-    <div v-if="showTimestamp || hasToolCalls" class="flex items-center justify-between mb-2 text-xs text-secondary-500">
+    <div v-if="showTimestamp || hasToolCalls" class="flex items-center justify-between mb-2 text-xs text-gray-500">
       <div class="flex items-center space-x-2">
         <span v-if="showTimestamp" class="opacity-70">
           {{ timestamp }}
@@ -126,7 +179,7 @@ onMounted(async () => {
           size="xs"
           @click="copyToClipboard"
           class="p-1"
-          aria-label="Copy message"
+          aria-label="复制消息"
         >
           <BaseIcon name="copy" class="w-3 h-3" />
         </BaseButton>
@@ -137,7 +190,7 @@ onMounted(async () => {
           size="xs"
           @click="retryMessage"
           class="p-1"
-          aria-label="Retry message"
+          aria-label="重试消息"
         >
           <BaseIcon name="refresh-cw" class="w-3 h-3" />
         </BaseButton>
@@ -147,7 +200,7 @@ onMounted(async () => {
           size="xs"
           @click="deleteMessage"
           class="p-1"
-          aria-label="Delete message"
+          aria-label="删除消息"
         >
           <BaseIcon name="trash-2" class="w-3 h-3" />
         </BaseButton>
@@ -165,7 +218,7 @@ onMounted(async () => {
       <div class="prose prose-sm prose-invert max-w-none">
         <!-- 使用插槽内容如果提供，否则使用默认内容 -->
         <slot name="content">
-          <div v-html="displayedContent" />
+          <div v-html="sanitizedContent" />
         </slot>
       </div>
 
@@ -186,12 +239,12 @@ onMounted(async () => {
       <div
         v-for="(toolCall, index) in message.metadata?.toolCalls"
         :key="toolCall.id || index"
-        class="bg-secondary-700/50 rounded-lg p-3 border border-secondary-600"
+        class="bg-gray-800/50 rounded-lg p-3 border border-gray-700"
       >
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center space-x-2">
             <BaseIcon name="tool" class="w-4 h-4 text-accent-400" />
-            <span class="text-sm font-medium text-secondary-200">
+            <span class="text-sm font-medium text-gray-200">
               {{ toolCall.name }}
             </span>
             <span
@@ -207,15 +260,15 @@ onMounted(async () => {
           </div>
         </div>
 
-        <div v-if="toolCall.arguments && Object.keys(toolCall.arguments).length > 0" class="text-xs text-secondary-400">
-          <div class="font-mono bg-secondary-800 rounded p-2 mt-1">
+        <div v-if="toolCall.arguments && Object.keys(toolCall.arguments).length > 0" class="text-xs text-gray-400">
+          <div class="font-mono bg-gray-900 rounded p-2 mt-1">
             <pre>{{ JSON.stringify(toolCall.arguments, null, 2) }}</pre>
           </div>
         </div>
 
-        <div v-if="toolCall.result" class="text-xs text-secondary-300 mt-2">
+        <div v-if="toolCall.result" class="text-xs text-gray-300 mt-2">
           <div class="font-medium mb-1">Result:</div>
-          <div class="bg-secondary-800 rounded p-2">
+          <div class="bg-gray-900 rounded p-2">
             <pre>{{ typeof toolCall.result === 'object' ? JSON.stringify(toolCall.result, null, 2) : toolCall.result }}</pre>
           </div>
         </div>
@@ -231,11 +284,11 @@ onMounted(async () => {
 
 /* Custom styles for markdown content */
 .prose :deep(code) {
-  @apply bg-secondary-700 px-1 py-0.5 rounded text-sm font-mono;
+  @apply bg-gray-800 px-1 py-0.5 rounded text-sm font-mono;
 }
 
 .prose :deep(pre) {
-  @apply bg-secondary-800 rounded p-3 overflow-x-auto text-sm;
+  @apply bg-gray-900 rounded p-3 overflow-x-auto text-sm;
 }
 
 .prose :deep(pre code) {
@@ -243,7 +296,7 @@ onMounted(async () => {
 }
 
 .prose :deep(blockquote) {
-  @apply border-l-4 border-primary-500 pl-4 italic text-secondary-300;
+  @apply border-l-4 border-primary-500 pl-4 italic text-gray-300;
 }
 
 .prose :deep(ul), .prose :deep(ol) {

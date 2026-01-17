@@ -40,7 +40,15 @@ export interface SceneConfig {
 // Geometric Shape Types
 export interface GeometricShape {
   id: string
-  type: 'cube' | 'sphere' | 'torus' | 'cone' | 'cylinder' | 'tetrahedron' | 'octahedron' | 'dodecahedron'
+  type:
+    | 'cube'
+    | 'sphere'
+    | 'torus'
+    | 'cone'
+    | 'cylinder'
+    | 'tetrahedron'
+    | 'octahedron'
+    | 'dodecahedron'
   position: THREE.Vector3
   rotation: THREE.Euler
   scale: THREE.Vector3
@@ -59,6 +67,8 @@ export interface GeometricShape {
     speed: number
     amplitude?: number
     axis?: THREE.Vector3
+    minScale?: number
+    maxScale?: number
   }
 }
 

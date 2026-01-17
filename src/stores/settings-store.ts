@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { Theme, VoiceSettings } from '@/types'
-import { voiceService } from '@/services'
+import { voiceUtils } from '@/utils/voice-utils'
 import { storage } from '@/utils'
 import { STORAGE, VOICE } from '@/utils/constants'
 
@@ -35,16 +35,16 @@ export const useSettingsStore = defineStore('settings', () => {
   })
 
   const currentVoice = computed(() => {
-    return voiceSettings.value.voice || voiceService.getVoiceForLanguage(voiceSettings.value.language) || null
+    return voiceSettings.value.voice || voiceUtils.getVoiceForLanguage(voiceSettings.value.language) || null
   })
 
   const availableVoices = computed(() => {
     if (!voiceSettings.value.language) return []
-    return voiceService.getVoicesForLanguage(voiceSettings.value.language)
+    return voiceUtils.getVoicesForLanguage(voiceSettings.value.language)
   })
 
   const isVoiceSupported = computed(() => {
-    return voiceService.isVoiceSupported()
+    return voiceUtils.isVoiceSupported()
   })
 
   const settingsSummary = computed(() => {
@@ -70,7 +70,7 @@ export const useSettingsStore = defineStore('settings', () => {
     voiceSettings.value.language = newLanguage
 
     // Update voice for new language
-    const voiceForLanguage = voiceService.getVoiceForLanguage(newLanguage)
+    const voiceForLanguage = voiceUtils.getVoiceForLanguage(newLanguage)
     if (voiceForLanguage) {
       voiceSettings.value.voice = voiceForLanguage
     }
@@ -86,8 +86,8 @@ export const useSettingsStore = defineStore('settings', () => {
   const setVoiceEnabled = (enabled: boolean) => {
     voiceSettings.value.enabled = enabled
     if (!enabled) {
-      voiceService.stopSpeaking()
-      voiceService.stopListening()
+      voiceUtils.stopSpeaking()
+      voiceUtils.stopListening()
     }
     saveToLocalStorage()
   }
@@ -140,7 +140,7 @@ export const useSettingsStore = defineStore('settings', () => {
     }
 
     try {
-      await voiceService.speak(text, voiceSettings.value)
+      await voiceUtils.speak(text, voiceSettings.value)
     } catch (error) {
       throw new Error(`Voice test failed: ${error}`)
     }
@@ -348,11 +348,11 @@ export const useSettingsStore = defineStore('settings', () => {
     }
 
     // Load voices when they become available
-    if (voiceService.isSynthesisSupported()) {
+    if (voiceUtils.isSynthesisSupported()) {
       const loadVoices = () => {
-        const voices = voiceService.getAvailableVoices()
+        const voices = voiceUtils.getAvailableVoices()
         if (voices.length > 0 && !voiceSettings.value.voice) {
-          const defaultVoice = voiceService.getVoiceForLanguage(voiceSettings.value.language)
+          const defaultVoice = voiceUtils.getVoiceForLanguage(voiceSettings.value.language)
           if (defaultVoice) {
             voiceSettings.value.voice = defaultVoice
             saveToLocalStorage()
@@ -361,10 +361,10 @@ export const useSettingsStore = defineStore('settings', () => {
       }
 
       // Voices might not be loaded immediately
-      if (voiceService.getAvailableVoices().length > 0) {
+      if (voiceUtils.getAvailableVoices().length > 0) {
         loadVoices()
       } else {
-        voiceService.getAvailableVoices()
+        voiceUtils.getAvailableVoices()
         setTimeout(loadVoices, 100)
         window.speechSynthesis.addEventListener('voiceschanged', loadVoices)
       }

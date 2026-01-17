@@ -43,7 +43,7 @@ const getNotificationColor = (type: string) => {
         <div
           v-for="notification in notifications"
           :key="notification.id"
-          class="notification-item pointer-events-auto max-w-sm w-full bg-secondary-800 border border-secondary-700 rounded-lg shadow-lg p-4 flex items-start space-x-3"
+          class="notification-item pointer-events-auto max-w-sm w-full bg-gray-900 border border-gray-800 rounded-lg shadow-lg p-4 flex items-start space-x-3"
         >
           <!-- Icon -->
           <div :class="[
@@ -55,21 +55,21 @@ const getNotificationColor = (type: string) => {
 
           <!-- Content -->
           <div class="flex-1 min-w-0">
-            <p class="text-sm font-medium text-secondary-100">
+            <p class="text-sm font-medium text-gray-100">
               {{ notification.title }}
             </p>
-            <p v-if="notification.message" class="text-sm text-secondary-400 mt-1">
+            <p v-if="notification.message" class="text-sm text-gray-400 mt-1">
               {{ notification.message }}
             </p>
           </div>
 
-          <!-- Close Button -->
+          <!-- 关闭按钮 -->
           <BaseButton
             variant="ghost"
             size="xs"
             @click="removeNotification(notification.id)"
             class="flex-shrink-0 ml-2"
-            aria-label="Close notification"
+            aria-label="关闭通知"
           >
             <BaseIcon name="x" class="w-4 h-4" />
           </BaseButton>

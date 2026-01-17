@@ -1,6 +1,8 @@
-// API Constants
+// API Constants - 使用环境配置
+import { envConfig } from './env-config'
+
 export const API_ENDPOINTS = {
-  BASE_URL: import.meta.env.DEV ? '/api' : 'http://localhost:8081/api',
+  BASE_URL: envConfig.apiBaseUrl,
   HEALTH: '/health',
   BOOK_APP: {
     SYNC_CHAT: '/ai/book/chat/sync',

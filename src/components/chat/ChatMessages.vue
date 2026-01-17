@@ -1,29 +1,89 @@
 <script setup lang="ts">
+/**
+ * ChatMessages 组件
+ *
+ * @description
+ * 聊天消息列表容器，管理消息显示、滚动和动画。
+ * 支持自动滚动、手动滚动、流式消息显示、工具调用展示等功能。
+ *
+ * @features
+ * - 自动滚动：新消息到达时自动滚动到底部
+ * - 手动滚动检测：检测用户手动滚动，暂停自动滚动
+ * - 消息动画：使用GSAP实现消息进入动画
+ * - 流式显示：支持打字机效果的流式消息
+ * - 工具调用：显示AI工具调用的实时状态
+ * - 滚动控制：提供"滚动到底部"按钮
+ * - 虚拟滚动优化：仅渲染可见消息（待实现）
+ *
+ * @example
+ * ```vue
+ * <ChatMessages
+ *   :messages="messages"
+ *   :is-loading="isLoading"
+ *   :auto-scroll="true"
+ *   :streaming-message="streamingText"
+ *   :active-tool-calls="toolCalls"
+ *   @copy="handleCopy"
+ *   @retry="handleRetry"
+ *   @delete="handleDelete"
+ * />
+ * ```
+ */
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
-import { useChatStore, useSettingsStore } from '@/stores'
 import { debounce } from '@/utils/helpers'
 import MessageBubble from './MessageBubble.vue'
 import TypewriterMessage from './TypewriterMessage.vue'
 import { BaseIcon } from '@/components/ui'
 import { useGsapAnimations } from '@/composables/useGsapAnimations'
+import type { ChatMessage, ToolCall } from '@/types'
 
+/**
+ * 组件Props
+ */
 interface Props {
-  messages?: Array<any>
+  /** 消息列表 */
+  messages?: ChatMessage[]
+  /** 是否正在加载 */
   isLoading?: boolean
+  /** 是否自动滚动到底部 */
   autoScroll?: boolean
+  /** 是否显示时间戳 */
   showTimestamps?: boolean
+  /** 流式消息内容 */
+  streamingMessage?: string
+  /** 是否正在流式输出 */
+  isStreaming?: boolean
+  /** 活动的工具调用 */
+  activeToolCalls?: Map<string, ToolCall>
+  /** 是否启用动画 */
+  animationsEnabled?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   autoScroll: true,
-  showTimestamps: true
+  showTimestamps: true,
+  streamingMessage: '',
+  isStreaming: false,
+  activeToolCalls: () => new Map(),
+  animationsEnabled: true
 })
 
-const chatStore = useChatStore()
-const settingsStore = useSettingsStore()
+/**
+ * 组件事件
+ */
+const emit = defineEmits<{
+  /** 复制消息 */
+  copy: [content: string]
+  /** 重试消息 */
+  retry: [messageId: string]
+  /** 删除消息 */
+  delete: [messageId: string]
+  /** 滚动到底部事件 */
+  scrollToBottom: []
+}>()
 
 // GSAP animations
-const { fadeIn, slideIn, staggerIn, animateOnScroll } = useGsapAnimations()
+const { fadeIn, slideIn, staggerIn } = useGsapAnimations()
 
 const messagesContainerRef = ref<HTMLElement>()
 const scrollButtonRef = ref<HTMLElement>()
@@ -34,7 +94,7 @@ let scrollTimeout: number | null = null
 
 // Computed properties
 const displayMessages = computed(() => {
-  const msgs = props.messages || chatStore.currentMessages
+  const msgs = props.messages || []
   return msgs.filter(msg => {
     // Include messages with content OR messages that are tool calls
     const hasContent = msg.content && msg.content.trim().length > 0
@@ -46,14 +106,6 @@ const displayMessages = computed(() => {
 
 const hasMessages = computed(() => {
   return displayMessages.value.length > 0
-})
-
-const isStreaming = computed(() => {
-  return chatStore.hasActiveStreaming
-})
-
-const streamingMessage = computed(() => {
-  return chatStore.streamingMessage
 })
 
 // Scroll to bottom
@@ -121,7 +173,7 @@ const autoScrollIfNeeded = async () => {
 // Animation methods
 const animateNewMessage = (element: Element) => {
   const el = element as HTMLElement
-  if (!settingsStore.animationsEnabled) return
+  if (!props.animationsEnabled) return
 
   // Store element reference for cleanup
   messageElementsRef.value.add(el)
@@ -140,7 +192,7 @@ const setElementInvisible = (element: Element) => {
 }
 
 const animateMessages = () => {
-  if (!settingsStore.animationsEnabled) return
+  if (!props.animationsEnabled) return
 
   const elements = Array.from(messageElementsRef.value)
   if (elements.length > 0) {
@@ -159,7 +211,7 @@ watch(
     await autoScrollIfNeeded()
 
     // Animate new messages
-    if (newLength > oldLength && settingsStore.animationsEnabled) {
+    if (newLength > oldLength && props.animationsEnabled) {
       await nextTick()
       setTimeout(animateMessages, 100)
     }
@@ -168,9 +220,9 @@ watch(
 
 // Watch for streaming updates
 watch(
-  () => streamingMessage.value,
+  () => props.streamingMessage,
   async () => {
-    if (isStreaming.value) {
+    if (props.isStreaming) {
       await autoScrollIfNeeded()
     }
   }
@@ -180,8 +232,7 @@ watch(
 const copyMessage = async (content: string) => {
   try {
     await navigator.clipboard.writeText(content)
-    // You could emit an event or use a notification system here
-    console.log('Message copied to clipboard')
+    emit('copy', content)
   } catch (error) {
     console.error('Failed to copy message:', error)
   }
@@ -189,14 +240,12 @@ const copyMessage = async (content: string) => {
 
 // Retry message
 const retryMessage = (messageId: string) => {
-  // Implement retry logic
-  console.log('Retry message:', messageId)
+  emit('retry', messageId)
 }
 
 // Delete message
 const deleteMessage = (messageId: string) => {
-  // Implement delete logic
-  console.log('Delete message:', messageId)
+  emit('delete', messageId)
 }
 
 // Keyboard shortcuts
@@ -218,7 +267,7 @@ const handleKeydown = (event: KeyboardEvent) => {
 const onTypewriterFinished = () => {
   console.log('Typewriter effect finished')
   // 可以在这里添加额外的完成逻辑
-  if (settingsStore.animationsEnabled) {
+  if (props.animationsEnabled) {
     // 添加完成动画效果
     setTimeout(() => {
       autoScrollIfNeeded()
@@ -239,7 +288,7 @@ onMounted(() => {
     }
 
     // Animate initial messages if any exist
-    if (hasMessages.value && settingsStore.animationsEnabled) {
+    if (hasMessages.value && props.animationsEnabled) {
       setTimeout(animateMessages, 200)
     }
   })
@@ -277,19 +326,19 @@ defineExpose({
     <div v-if="!hasMessages && !isLoading" class="flex items-center justify-center h-full">
       <div class="text-center max-w-md">
         <div class="mb-6">
-          <BaseIcon name="message-circle" class="w-16 h-16 mx-auto text-secondary-600 mb-4" />
+          <BaseIcon name="message-circle" class="w-16 h-16 mx-auto text-primary-600 mb-4" />
         </div>
-        <h3 class="text-xl font-semibold text-secondary-200 mb-2">
-          Welcome to Ron AI Agent
+        <h3 class="text-xl font-semibold text-gray-100 mb-2">
+          欢迎使用 Ron AI 智能助手
         </h3>
-        <p class="text-secondary-400 mb-6">
-          Start a conversation with our intelligent assistant. I'm here to help with your questions and tasks.
+        <p class="text-gray-400 mb-6">
+          开始与我们的智能助手对话。我将帮助您解答问题并完成各种任务。
         </p>
-        <div class="space-y-2 text-sm text-secondary-500">
-          <p>💬 Ask me anything about various topics</p>
-          <p>🔧 Get help with tasks and problem-solving</p>
-          <p>📚 Receive book recommendations</p>
-          <p>🎯 Use voice commands for hands-free interaction</p>
+        <div class="space-y-2 text-sm text-gray-500">
+          <p>💬 询问我任何话题的问题</p>
+          <p>🔧 获取任务和问题解决方面的帮助</p>
+          <p>📚 接收书籍推荐</p>
+          <p>🎯 使用语音命令进行免提交互</p>
         </div>
       </div>
     </div>
@@ -318,17 +367,17 @@ defineExpose({
       </TransitionGroup>
 
       <!-- Active Tool Calls -->
-      <div v-if="chatStore.activeToolCalls.size > 0" class="space-y-2 mb-4">
-        <div class="text-sm text-secondary-400 font-medium mb-2">🔧 执行进度:</div>
+      <div v-if="activeToolCalls.size > 0" class="space-y-2 mb-4">
+        <div class="text-sm text-gray-400 font-medium mb-2">🔧 执行进度:</div>
         <TransitionGroup
           name="tool-call"
           tag="div"
           class="space-y-2"
         >
           <div
-            v-for="toolCall in Array.from(chatStore.activeToolCalls.values())"
+            v-for="toolCall in Array.from(activeToolCalls.values())"
             :key="toolCall.id"
-            class="bg-secondary-800/50 border border-secondary-700 rounded-lg p-3 text-sm"
+            class="bg-gray-900/50 border border-gray-800 rounded-lg p-3 text-sm"
           >
             <div class="flex items-center justify-between">
               <div class="flex items-center space-x-2">
@@ -340,17 +389,17 @@ defineExpose({
                     'bg-red-500': toolCall.status === 'error'
                   }"
                 />
-                <span class="font-medium text-secondary-200">{{ toolCall.name }}</span>
+                <span class="font-medium text-gray-200">{{ toolCall.name }}</span>
               </div>
-              <span class="text-xs text-secondary-500 capitalize">{{ toolCall.status }}</span>
+              <span class="text-xs text-gray-500 capitalize">{{ toolCall.status }}</span>
             </div>
-            <div v-if="toolCall.arguments && Object.keys(toolCall.arguments).length > 0" class="mt-2 text-xs text-secondary-400">
-              <div class="font-mono bg-secondary-900/50 rounded p-2">
+            <div v-if="toolCall.arguments && Object.keys(toolCall.arguments).length > 0" class="mt-2 text-xs text-gray-400">
+              <div class="font-mono bg-gray-950/50 rounded p-2">
                 {{ JSON.stringify(toolCall.arguments, null, 2) }}
               </div>
             </div>
-            <div v-if="toolCall.result" class="mt-2 text-xs text-secondary-300">
-              <div class="bg-secondary-900/50 rounded p-2 max-h-32 overflow-y-auto">
+            <div v-if="toolCall.result" class="mt-2 text-xs text-gray-300">
+              <div class="bg-gray-950/50 rounded p-2 max-h-32 overflow-y-auto">
                 <pre class="whitespace-pre-wrap">{{ typeof toolCall.result === 'string' ? toolCall.result : JSON.stringify(toolCall.result, null, 2) }}</pre>
               </div>
             </div>
@@ -363,7 +412,7 @@ defineExpose({
         name="streaming"
         appear
         @enter="(el) => {
-          if (settingsStore.animationsEnabled) {
+          if (props.animationsEnabled) {
             fadeIn(el as HTMLElement, { duration: 0.3 })
           }
         }"
@@ -371,12 +420,12 @@ defineExpose({
         <div v-if="isStreaming && streamingMessage" class="streaming-message">
           <div class="flex items-start space-x-3 max-w-4xl mr-auto">
             <!-- AI Avatar -->
-            <div class="flex-shrink-0 w-8 h-8 bg-gradient-to-br from-primary-500 to-accent-500 rounded-full flex items-center justify-center text-white font-semibold text-sm shadow-lg">
+            <div class="flex-shrink-0 w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-full flex items-center justify-center text-white font-semibold text-sm shadow-lg">
               AI
             </div>
 
             <!-- Message Content -->
-            <div class="flex-1 bg-secondary-800/50 backdrop-blur-sm border border-secondary-700 rounded-lg shadow-lg overflow-hidden">
+            <div class="flex-1 bg-gray-900/50 backdrop-blur-sm border border-gray-800 rounded-lg shadow-lg overflow-hidden">
               <TypewriterMessage
                 :content="streamingMessage"
                 :is-typing="isStreaming"
@@ -392,13 +441,13 @@ defineExpose({
     </div>
 
       <!-- Loading Indicator -->
-      <div v-if="isLoading" class="flex items-center space-x-2 text-secondary-400">
+      <div v-if="isLoading" class="flex items-center space-x-2 text-gray-400">
         <div class="flex space-x-1">
           <div class="w-2 h-2 bg-primary-500 rounded-full animate-bounce" style="animation-delay: 0ms;"></div>
           <div class="w-2 h-2 bg-primary-500 rounded-full animate-bounce" style="animation-delay: 150ms;"></div>
           <div class="w-2 h-2 bg-primary-500 rounded-full animate-bounce" style="animation-delay: 300ms;"></div>
         </div>
-        <span class="text-sm">AI is thinking...</span>
+        <span class="text-sm">AI 正在思考…</span>
       </div>
     </div>
 
@@ -419,7 +468,7 @@ defineExpose({
       ref="scrollButtonRef"
       @click="() => scrollToBottom()"
       class="fixed bottom-24 right-8 bg-primary-600 hover:bg-primary-700 text-white p-3 rounded-full shadow-lg z-10 transition-all duration-200 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-primary-500"
-      aria-label="Scroll to bottom"
+      aria-label="滚动到底部"
     >
       <BaseIcon name="arrow-down" class="w-5 h-5" />
       <span
