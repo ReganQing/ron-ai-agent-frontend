@@ -88,7 +88,22 @@ export function useChat(): UseChatReturn {
 
       return chatMessage
     } catch (err) {
-      error.value = err as ChatError
+      // 改进错误处理：提供用户友好的错误信息
+      const chatError = err as ChatError
+      error.value = chatError
+
+      // 根据错误类型提供不同的处理
+      if (chatError.code === 'RATE_LIMIT_EXCEEDED') {
+        console.warn('请求过于频繁，请稍后再试')
+      } else if (chatError.code === 'NETWORK_ERROR') {
+        console.warn('网络错误，请检查网络连接')
+      } else {
+        console.error('发送消息失败:', chatError.message)
+      }
+
+      // 重置当前消息
+      currentMessage.value = ''
+
       throw err
     } finally {
       isLoading.value = false
@@ -136,7 +151,26 @@ export function useChat(): UseChatReturn {
         currentMessage.value = chunk.content
       }
     } catch (err) {
-      error.value = err as ChatError
+      // 改进错误处理：提供更好的状态恢复
+      const chatError = err as ChatError
+      error.value = chatError
+
+      // 根据错误类型提供不同的处理
+      if (chatError.code === 'RATE_LIMIT_EXCEEDED') {
+        console.warn('请求过于频繁，请稍后再试')
+      } else if (chatError.code === 'NETWORK_ERROR') {
+        console.warn('网络错误，请检查网络连接')
+      } else if (chatError.code === 'STREAM_ABORTED') {
+        console.info('流式响应已取消')
+      } else {
+        console.error('流式消息失败:', chatError.message)
+      }
+
+      // 重置状态
+      currentMessage.value = ''
+      isStreaming.value = false
+      abortController.value = null
+
       throw err
     } finally {
       isStreaming.value = false

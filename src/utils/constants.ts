@@ -11,6 +11,11 @@ export const API_ENDPOINTS = {
   },
   RON_MANUS: {
     CHAT: '/ai/RonManus/chat/'
+  },
+  MANAGEMENT: {
+    CLEAR_CACHE: '/ai/cache/clear',
+    RESET_RATE_LIMIT: '/ai/rate-limit/reset',
+    STATS: '/ai/stats'
   }
 } as const
 

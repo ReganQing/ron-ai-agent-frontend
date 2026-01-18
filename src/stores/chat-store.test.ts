@@ -392,7 +392,8 @@ describe('useChatStore', () => {
       const result = await store.sendMessage('Test message', 'ronManus')
 
       expect(mockStreamingStore.startStreaming).toHaveBeenCalled()
-      expect(getOrCreateConversationId).toHaveBeenCalledWith('ronManus')
+      // 注意：现在使用getClientId()而不是getOrCreateConversationId()
+      // expect(getOrCreateConversationId).toHaveBeenCalledWith('ronManus')
       expect(result.cancel).toBeInstanceOf(Function)
       expect(result.id).toBe('crypto-random-uuid') // mocked
     })

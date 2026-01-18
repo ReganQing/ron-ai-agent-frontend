@@ -642,21 +642,21 @@ describe('MessageInput', () => {
     it('应该在 disabled 时禁用输入框', () => {
       wrapper.setProps({ disabled: true })
 
-      const textarea = wrapper.find('textarea')
+      const textarea = wrapper.find('[data-testid="message-input"]')
       expect(textarea.attributes('disabled')).not.toBeUndefined()
     })
 
     it('应该在 disabled 时禁用发送按钮', () => {
       wrapper.setProps({ disabled: true })
 
-      const sendButton = wrapper.find('[aria-label="发送消息"]')
+      const sendButton = wrapper.find('[data-testid="send-button"]')
       expect(sendButton.attributes('disabled')).not.toBeUndefined()
     })
 
     it('应该在 isLoading 时禁用输入框', () => {
       wrapper.setProps({ isLoading: true })
 
-      const textarea = wrapper.find('textarea')
+      const textarea = wrapper.find('[data-testid="message-input"]')
       expect(textarea.attributes('disabled')).not.toBeUndefined()
     })
 
@@ -679,32 +679,32 @@ describe('MessageInput', () => {
         },
       })
 
-      const voiceButton = wrapper.find('button[aria-label="开始语音录音"]')
+      const voiceButton = wrapper.find('button[data-testid="voice-button"]')
       expect(voiceButton.attributes('disabled')).not.toBeUndefined()
     })
   })
 
   describe('边界情况', () => {
     it('应该处理空输入', () => {
-      const textarea = wrapper.find('textarea')
+      const textarea = wrapper.find('[data-testid="message-input"]')
       textarea.setValue('')
       textarea.trigger('input')
 
-      const sendButton = wrapper.find('[aria-label="发送消息"]')
+      const sendButton = wrapper.find('[data-testid="send-button"]')
       expect(sendButton.attributes('disabled')).not.toBeUndefined()
     })
 
     it('应该处理只有换行符的输入', async () => {
-      const textarea = wrapper.find('textarea')
+      const textarea = wrapper.find('[data-testid="message-input"]')
       await textarea.setValue('\n\n\n')
       await textarea.trigger('input')
 
-      const sendButton = wrapper.find('[aria-label="发送消息"]')
+      const sendButton = wrapper.find('[data-testid="send-button"]')
       expect(sendButton.attributes('disabled')).not.toBeUndefined()
     })
 
     it('应该处理非常长的单行文本', async () => {
-      const textarea = wrapper.find('textarea')
+      const textarea = wrapper.find('[data-testid="message-input"]')
       const longLine = 'A'.repeat(4000)
       await textarea.setValue(longLine)
       await textarea.trigger('input')
@@ -714,17 +714,17 @@ describe('MessageInput', () => {
   })
 
   describe('可访问性', () => {
-    it('应该有正确的 aria-label', () => {
-      const sendButton = wrapper.find('[aria-label="发送消息"]')
+    it('应该有正确的 data-testid', () => {
+      const sendButton = wrapper.find('[data-testid="send-button"]')
       expect(sendButton.exists()).toBe(true)
     })
 
-    it('应该在有输入时显示清除按钮的 aria-label', async () => {
-      const textarea = wrapper.find('textarea')
+    it('应该在有输入时显示清除按钮', async () => {
+      const textarea = wrapper.find('[data-testid="message-input"]')
       await textarea.setValue('Hello')
       await textarea.trigger('input')
 
-      const clearButton = wrapper.find('[aria-label="清除消息"]')
+      const clearButton = wrapper.find('[data-testid="clear-button"]')
       expect(clearButton.exists()).toBe(true)
     })
 

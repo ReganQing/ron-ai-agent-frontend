@@ -329,3 +329,129 @@ cancelStreaming()
 - Add more granular error codes
 - Support for more AI models
 - Add telemetry and monitoring hooks
+
+---
+
+## Documentation Management Rules
+
+### 📁 Documentation Structure
+
+**所有非项目系统性的markdown文档必须存储在 `md/` 文件夹下，按任务组织。**
+
+### Folder Organization
+
+```
+md/
+├── YYYYMMDD-任务名称/
+│   ├── task-plan.md
+│   ├── findings.md
+│   ├── progress.md
+│   └── report.md
+└── README.md (索引文件)
+```
+
+### File Naming Conventions
+
+1. **任务文件夹**: `YYYYMMDD-任务描述` (使用日期前缀，便于排序)
+   - 例如: `20260118-chat-verification/`
+   - 例如: `20260117-stream-chat-integration/`
+
+2. **文档文件**:
+   - `task-plan.md` - planning-with-files 生成的任务计划
+   - `findings.md` - planning-with-files 生成的调研发现
+   - `progress.md` - planning-with-files 生成的进度日志
+   - `report.md` - 任务完成报告
+
+### Workflow Rules
+
+**重要：这些规则必须在每次任务中严格遵守。**
+
+#### 1. 任务开始前
+- 在 `md/` 下创建新的任务文件夹（使用时间戳）
+- 任务文件夹命名格式: `YYYYMMDD-任务名称`
+- 所有planning-with-files生成的文档直接在项目根目录创建（planning-with-files要求）
+
+#### 2. 任务执行中
+- 使用 planning-with-files 时，在项目根目录创建:
+  - `task_plan.md`
+  - `findings.md`
+  - `progress.md`
+- 这些文件在任务期间保留在根目录，便于planning-with-files工具访问
+
+#### 3. 任务结束后
+- 将所有planning-with-files生成的文档移动到对应的任务文件夹
+- 移除文件名中的下划线（task_plan.md → task-plan.md）
+- 更新文件夹内的文件结构：
+  ```
+  YYYYMMDD-任务名称/
+  ├── task-plan.md
+  ├── findings.md
+  ├── progress.md
+  └── report.md (如有)
+  ```
+- 更新 `md/README.md` 索引文件
+
+#### 4. 项目系统性文档（保留在根目录）
+以下文档应保留在项目根目录，属于项目系统性文档：
+- `CLAUDE.md` - ✅ 项目主文档
+- `README.md` - ✅ 项目说明
+- `DESIGN_SYSTEM.md` - ✅ 设计系统文档
+- `package.json` - ✅ 项目配置
+- 其他配置文件（tsconfig, vite.config等）
+
+#### 5. 非系统性文档（必须移到 md/）
+以下文档必须移到 `md/` 文件夹：
+- 任务计划文档
+- 调研发现文档
+- 进度日志文档
+- 验证报告文档
+- 临时分析文档
+- 会议记录文档
+
+### Examples
+
+**✅ 正确示例：**
+```
+项目根目录/
+├── CLAUDE.md (保留)
+├── README.md (保留)
+├── DESIGN_SYSTEM.md (保留)
+├── src/
+└── md/
+    ├── 20260118-chat-verification/
+    │   ├── task-plan.md
+    │   ├── findings.md
+    │   ├── progress.md
+    │   └── report.md
+    └── 20260117-stream-chat-integration/
+        ├── task-plan.md
+        ├── findings.md
+        ├── progress.md
+        └── FALLBACK_IMPLEMENTATION_SUMMARY.md
+```
+
+**❌ 错误示例：**
+```
+项目根目录/
+├── CLAUDE.md
+├── task-plan.md (❌ 应该在 md/ 文件夹)
+├── findings.md (❌ 应该在 md/ 文件夹)
+├── chat-verification-task-plan.md (❌ 应该在 md/ 文件夹)
+└── CHAT_VERIFICATION_REPORT.md (❌ 应该在 md/ 文件夹)
+```
+
+### Enforcement
+
+**Claude Code 必须遵守：**
+1. 每次任务开始前检查 `md/` 文件夹是否存在
+2. 任务结束后立即整理文档到对应文件夹
+3. 不要让根目录充满临时文档
+4. 保持项目结构清晰易维护
+
+### Benefits
+
+- ✅ 项目根目录保持干净
+- ✅ 所有任务文档集中管理
+- ✅ 便于历史记录追溯
+- ✅ 时间戳排序便于查找
+- ✅ 符合专业项目管理规范

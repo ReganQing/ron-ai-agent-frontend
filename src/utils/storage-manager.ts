@@ -13,7 +13,6 @@
  * - 支持手动清理
  *
  * @example
- * ```typescript
  * import { storageManager } from '@/utils'
  *
  * // 检查配额使用情况
@@ -24,7 +23,6 @@
  *
  * // 添加数据
  * storageManager.setItem('key', { data: 'value' })
- * ```
  */
 
 /**
@@ -154,7 +152,7 @@ class StorageManager {
   /**
    * 清理旧数据 (LRU 策略)
    */
-  cleanupOldData(minItems = 5): { cleanedItems: number } } {
+  cleanupOldData(minItems = 5): { cleanedItems: number } {
     try {
       const items: StorageItem[] = []
 
@@ -163,8 +161,8 @@ class StorageManager {
         const key = localStorage.key(i)
         if (key.startsWith(this.STORAGE_KEY)) {
           const storageItemStr = localStorage.getItem(key)
-          if (itemStr !== null) {
-            items.push(JSON.parse(itemStr))
+          if (storageItemStr !== null) {
+            items.push(JSON.parse(storageItemStr))
           }
         }
       }
@@ -221,8 +219,8 @@ class StorageManager {
       const key = localStorage.key(i)
       if (key.startsWith(this.STORAGE_KEY)) {
         const storageItemStr = localStorage.getItem(key)
-        if (itemStr !== null) {
-          const item: StorageItem = JSON.parse(itemStr)
+        if (storageItemStr !== null) {
+          const item: StorageItem = JSON.parse(storageItemStr)
           data.set(item.id, item)
         }
       }
@@ -243,6 +241,13 @@ class StorageManager {
    * 获取存储状态摘要
    */
   getStorageSummary(): {
+    totalItems: number
+    totalSize: number
+    oldestItem: StorageItem | null
+    newestItem: StorageItem | null
+    usagePercentage: number
+    needsWarning: boolean
+  } {
     const data = this.getAllData()
     const items = Array.from(data.values())
 
@@ -312,7 +317,7 @@ export default getStorageManager
 
 /**
  * 使用示例:
- * ```typescript
+ *
  * import { getStorageManager } from '@/utils'
  *
  * const storageManager = getStorageManager()
@@ -328,5 +333,4 @@ export default getStorageManager
  *
  * // 获取状态
  * const summary = storageManager.getStorageSummary()
- * ```
  */

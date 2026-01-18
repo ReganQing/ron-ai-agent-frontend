@@ -15,6 +15,11 @@ export type { Conversation, ChatMessage, ToolCall }
 export type ChatModel = 'bookApp' | 'ronManus'
 
 /**
+ * 流式实现选项（仅对 bookApp 有效）
+ */
+export type StreamImplementation = 'emitter' | 'basic' | 'auto'
+
+/**
  * 聊天请求参数（兼容OpenAI风格）
  */
 export interface ChatParams {
@@ -38,6 +43,26 @@ export interface ChatParams {
 
   /** 额外的元数据 */
   metadata?: Record<string, any>
+
+  /**
+   * 流式实现选项（仅对 bookApp 有效）
+   * - `emitter`: 使用增强流式接口 `/api/ai/book/chat/stream/emitter`（默认）
+   * - `basic`: 使用基础流式接口 `/api/ai/book/chat/stream`
+   * - `auto`: 自动选择接口（目前等同于 `emitter`）
+   *
+   * @default 'emitter'
+   */
+  streamImplementation?: StreamImplementation
+
+  /**
+   * 是否启用自动降级
+   * - 当设为 `true` 时，如果首选流式接口失败，会自动尝试备用接口
+   * - 例如：`emitter` 失败时降级到 `basic`
+   * - 仅对 bookApp 模型生效
+   *
+   * @default true
+   */
+  enableFallback?: boolean
 }
 
 /**

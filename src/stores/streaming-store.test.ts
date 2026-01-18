@@ -176,7 +176,8 @@ describe('useStreamingStore', () => {
 
       expect(store.isLoading).toBe('completed')
       expect(store.streamingMessage).toBe('')
-      expect(store.activeToolCalls.size).toBe(0)
+      // 注意：finishStreaming不再清除activeToolCalls，保留供UI使用
+      expect(store.activeToolCalls.size).toBe(1)
       expect(store.currentRequestId).toBeNull()
       expect(store.currentAbortController).toBeNull()
     })

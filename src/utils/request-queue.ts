@@ -13,13 +13,12 @@
  * - 请求去重: 避免重复发送相同请求
  *
  * @example
- * ```typescript
  * import { requestQueue } from '@/utils'
  *
  * // 添加请求到队列
  * const requestId = requestQueue.add({
- *   task: async () => { /* 请求代码 */ },
- *   priority: 'high' | 'normal' | 'low',
+ *   task: async () => { / * 请求代码 * / },
+ *   priority: 'high',
  *   metadata: { description: '发送用户消息' }
  * })
  *
@@ -28,7 +27,6 @@
  *
  * // 获取队列状态
  * const status = requestQueue.getStatus()
- * ```
  */
 
 /**
@@ -399,7 +397,7 @@ export default getRequestQueue
 
 /**
  * 使用示例:
- * ```typescript
+ *
  * import { getRequestQueue } from '@/utils'
  *
  * const requestQueue = getRequestQueue()
@@ -419,5 +417,4 @@ export default getRequestQueue
  *
  * // 获取状态
  * const status = requestQueue.getStatus()
- * ```
  */

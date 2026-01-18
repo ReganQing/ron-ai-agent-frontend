@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, nextTick, ref } from 'vue'
-import { RouterView } from 'vue-router'
+import { onMounted, onUnmounted, nextTick, ref, computed } from 'vue'
+import { RouterView, useRoute } from 'vue-router'
 import { useUIStore, useSettingsStore } from '@/stores'
 import { AppHeader } from '@/components/ui'
 import { AppSidebar } from '@/components/ui'
@@ -16,9 +16,12 @@ import { useGsapAnimations } from '@/composables/useGsapAnimations'
 const uiStore = useUIStore()
 const settingsStore = useSettingsStore()
 const appRef = ref<HTMLElement>()
+const route = useRoute()
+
+const showAppHeader = computed(() => !route.path.startsWith('/chat'))
 
 // GSAP animations
-const { fadeIn, fadeOut, slideIn, animateOnScroll } = useGsapAnimations()
+const { fadeIn, fadeOut, slideIn } = useGsapAnimations()
 
 // Session manager state
 const showSessionManager = ref(false)
@@ -129,7 +132,7 @@ onUnmounted(() => {
     </div>
 
     <!-- Header -->
-    <AppHeader />
+    <AppHeader v-if="showAppHeader" />
 
     <!-- Main Layout -->
     <div class="flex h-[calc(100vh-4rem)]">

@@ -258,6 +258,3 @@ export class VoiceCommandHandler {
 
 // Export singleton instance
 export const voiceCommandHandler = new VoiceCommandHandler()
-
-// Export types for external use
-export type { VoiceCommand, ProcessedCommand }

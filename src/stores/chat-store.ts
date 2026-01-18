@@ -14,6 +14,7 @@ import { useStreamingStore } from './streaming-store'
 import { usePersistenceStore } from './persistence-store'
 import { getDefaultChatClient } from '@/services/chat-client'
 import { getOrCreateConversationId } from '@/utils/conversation-manager'
+import { getClientId } from '@/utils/client-id-generator'
 import { errorHandler } from '@/utils/error-handler'
 
 export const useChatStore = defineStore('chat', () => {
@@ -215,7 +216,7 @@ export const useChatStore = defineStore('chat', () => {
         message,
         model,
         conversationId: targetConversationId,
-        clientId: await getOrCreateConversationId(model),
+        clientId: getClientId(),
         requestId,
       })
 

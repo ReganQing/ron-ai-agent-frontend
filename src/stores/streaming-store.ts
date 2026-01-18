@@ -32,6 +32,7 @@ export const useStreamingStore = defineStore('streaming', () => {
     error.value = null
     currentRequestId.value = requestId
     currentAbortController.value = abortController
+    // 新请求开始时清空 tool calls，避免沿用上次的工具调用状态
     activeToolCalls.value.clear()
   }
 
@@ -49,12 +50,13 @@ export const useStreamingStore = defineStore('streaming', () => {
     const finalMessage = streamingMessage.value
     const finalToolCalls = Array.from(activeToolCalls.value.values())
 
-    // 重置状态
+    // 重置状态（但保留tool calls供UI使用）
     streamingMessage.value = ''
     isLoading.value = 'completed'
     currentRequestId.value = null
     currentAbortController.value = null
-    activeToolCalls.value.clear()
+    // 不立即清除tool calls，在下一次startStreaming时清除
+    // activeToolCalls.value.clear()
 
     return {
       message: finalMessage,

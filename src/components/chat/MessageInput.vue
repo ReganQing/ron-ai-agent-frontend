@@ -310,32 +310,42 @@ const handlePaste = (event: ClipboardEvent) => {
     .replace(/\t/g, '  ') // 将制表符转换为2个空格
     .trim()
 
-  // 检查粘贴后的长度
+  // 计算粘贴后的总长度
   const newMessage = message.value + cleanText
+
+  // 验证：检查是否会超过最大长度
   if (newMessage.length > props.maxLength) {
     // 截断超长的内容
     const remaining = props.maxLength - message.value.length
-    const truncatedText = cleanText.substring(0, remaining)
+    const truncatedText = cleanText.substring(0, Math.max(0, remaining))
     message.value += truncatedText
 
     // 显示警告
-    emit('validationError', `粘贴的内容已截断，超过最大长度限制`)
+    const warning = `内容已截断至${props.maxLength}个字符（最大长度限制）`
+    validationError.value = warning
+    emit('validationError', warning)
+
+    // 确保最终长度不超过限制
+    if (message.value.length > props.maxLength) {
+      message.value = message.value.substring(0, props.maxLength)
+    }
   } else {
     message.value += cleanText
+
+    // 清除之前的验证错误（如果有）
+    if (validationError.value) {
+      validationError.value = null
+    }
   }
 
   resizeTextarea()
   emit('paste', cleanText)
 
-  // 触发验证
-  if (message.value.trim().length > 0) {
-    const validation = validateInput(message.value)
-    if (!validation.valid) {
-      validationError.value = validation.error || '输入无效'
-      emit('validationError', validationError.value)
-    } else {
-      validationError.value = null
-    }
+  // 触发严格验证
+  const validation = validateInput(message.value)
+  if (!validation.valid) {
+    validationError.value = validation.error || '输入无效'
+    emit('validationError', validationError.value)
   }
 }
 
@@ -385,6 +395,7 @@ onUnmounted(() => {
           name="message-input"
           autocomplete="off"
           spellcheck="false"
+          data-testid="message-input"
           aria-label="输入聊天消息"
           class="w-full min-h-[44px] max-h-[200px] px-4 py-3 pr-12 bg-gray-800 border border-gray-700 rounded-lg text-gray-100 placeholder-gray-400 resize-none focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
           :class="{
@@ -434,6 +445,7 @@ onUnmounted(() => {
           }"
           @click="isRecording ? stopVoiceRecording() : startVoiceRecording()"
           :aria-label="isRecording ? '停止录音' : '开始语音录音'"
+          data-testid="voice-button"
         >
           <BaseIcon :name="isRecording ? 'mic-off' : 'mic'" class="w-5 h-5" />
         </BaseButton>
@@ -445,6 +457,7 @@ onUnmounted(() => {
           size="sm"
           @click="clearMessage"
           aria-label="清除消息"
+          data-testid="clear-button"
         >
           <BaseIcon name="x" class="w-5 h-5" />
         </BaseButton>
@@ -456,6 +469,7 @@ onUnmounted(() => {
           :disabled="isSendDisabled"
           @click.stop="sendMessage($event)"
           :aria-label="isSendDisabled ? '加载中无法发送' : '发送消息'"
+          data-testid="send-button"
         >
           <BaseIcon
             :name="isLoading ? 'loader' : 'send'"
