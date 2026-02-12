@@ -13,7 +13,6 @@
  * - 高性能模式：300 个粒子（60 FPS）
  * - 中等模式：150 个粒子（30 FPS，默认）
  * - 低功耗模式：50 个粒子（15 FPS）
- * - 实时 FPS 显示（开发模式）
  * - 动态质量调整（自动降级）
  * - 可见性 API 优化（后台暂停）
  */
@@ -29,14 +28,8 @@ import {
 import { THREE_CONSTANTS } from '@/utils/constants'
 import type { SceneConfig, ParticleSystem } from '@/types'
 
-/**
- * 性能等级类型
- */
 type PerformanceMode = 'high' | 'medium' | 'low'
 
-/**
- * 性能配置
- */
 interface PerformanceConfig {
   particleCount: number
   targetFps: number
@@ -45,9 +38,6 @@ interface PerformanceConfig {
   enableMouseInteraction: boolean
 }
 
-/**
- * 性能等级配置
- */
 const PERFORMANCE_CONFIGS: Record<PerformanceMode, PerformanceConfig> = {
   high: {
     particleCount: 300,
@@ -72,9 +62,6 @@ const PERFORMANCE_CONFIGS: Record<PerformanceMode, PerformanceConfig> = {
   },
 }
 
-/**
- * 性能监控器
- */
 class PerformanceMonitor {
   private fps: number = 0
   private frameCount: number = 0
@@ -135,8 +122,6 @@ let lastFrameTime: number = 0
 const performanceMode = ref<PerformanceMode>('medium')
 const performanceMonitor = new PerformanceMonitor()
 let currentConfig = computed(() => PERFORMANCE_CONFIGS[performanceMode.value])
-
-const isDev = computed(() => import.meta.env.DEV)
 
 let mouse = { x: 0, y: 0 }
 let targetMouse = { x: 0, y: 0 }
@@ -418,14 +403,6 @@ watch(
     class="fixed inset-0 w-full h-full pointer-events-none"
     :style="{ opacity: settingsStore.animationsEnabled ? 1 : 0.3 }"
   />
-  <div
-    v-if="isDev"
-    class="fixed top-4 right-4 bg-black/50 text-white px-2 py-1 rounded text-xs z-50 font-mono"
-  >
-    <div>FPS: {{ performanceMonitor.getFps() }}</div>
-    <div>模式: {{ performanceMode }}</div>
-    <div>粒子: {{ currentConfig.particleCount }}</div>
-  </div>
 </template>
 
 <style scoped>
