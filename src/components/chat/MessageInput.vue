@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<Props>(), {
   isLoading: false,
   voiceEnabled: false,
   isVoiceSupported: false,
-  animationsEnabled: true
+  animationsEnabled: true,
 })
 
 const emit = defineEmits<{
@@ -56,7 +56,7 @@ const validationRules = {
   maxLines: 50, // 最大行数
   forbiddenPatterns: [
     // 可以添加禁止的模式（如恶意脚本）
-  ]
+  ],
 }
 
 // 验证输入内容
@@ -223,16 +223,19 @@ const sendMessage = async (event?: Event) => {
     // 抖动动画提示错误
     if (props.animationsEnabled && textareaRef.value) {
       const textarea = textareaRef.value
-      textarea.animate([
-        { transform: 'translateX(0)' },
-        { transform: 'translateX(-5px)' },
-        { transform: 'translateX(5px)' },
-        { transform: 'translateX(-5px)' },
-        { transform: 'translateX(0)' }
-      ], {
-        duration: 300,
-        easing: 'ease-in-out'
-      })
+      textarea.animate(
+        [
+          { transform: 'translateX(0)' },
+          { transform: 'translateX(-5px)' },
+          { transform: 'translateX(5px)' },
+          { transform: 'translateX(-5px)' },
+          { transform: 'translateX(0)' },
+        ],
+        {
+          duration: 300,
+          easing: 'ease-in-out',
+        },
+      )
     }
 
     return
@@ -372,20 +375,18 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="message-input-container bg-gray-900 border-t border-gray-800 p-4">
-    <!-- Character Counter (shown when near limit) -->
-    <div
-      v-if="isNearLimit"
-      class="mb-2 text-xs text-right"
-      :class="[isAtLimit ? 'text-red-400' : 'text-yellow-400']"
-    >
-      {{ remainingCharacters }} characters remaining
-    </div>
+  <div class="message-input-container">
+    <!-- Character Counter -->
+    <Transition name="fade">
+      <div v-if="isNearLimit" class="character-counter" :class="{ 'at-limit': isAtLimit }">
+        {{ remainingCharacters }} 字符剩余
+      </div>
+    </Transition>
 
     <!-- Input Container -->
-    <div class="relative flex items-end space-x-2">
+    <div class="input-wrapper">
       <!-- Textarea -->
-      <div class="flex-1 relative">
+      <div class="textarea-container">
         <textarea
           ref="textareaRef"
           :value="message"
@@ -397,11 +398,11 @@ onUnmounted(() => {
           spellcheck="false"
           data-testid="message-input"
           aria-label="输入聊天消息"
-          class="w-full min-h-[44px] max-h-[200px] px-4 py-3 pr-12 bg-gray-800 border border-gray-700 rounded-lg text-gray-100 placeholder-gray-400 resize-none focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+          class="message-textarea"
           :class="{
-            'border-primary-500 ring-1 ring-primary-500': isRecording,
-            'border-yellow-500': isNearLimit && !isAtLimit,
-            'border-red-500': isAtLimit,
+            recording: isRecording,
+            'near-limit': isNearLimit && !isAtLimit,
+            'at-limit': isAtLimit,
           }"
           rows="1"
           @input="handleInput"
@@ -412,60 +413,61 @@ onUnmounted(() => {
         />
 
         <!-- Voice Recording Indicator -->
-        <div v-if="isRecording" class="absolute bottom-3 right-3 flex items-center space-x-1">
-          <div class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
-          <span class="text-xs text-red-400">Recording…</span>
-        </div>
+        <Transition name="fade">
+          <div v-if="isRecording" class="recording-indicator">
+            <div class="recording-dot"></div>
+            <span>录音中...</span>
+          </div>
+        </Transition>
 
-        <!-- Character Count (always visible) -->
-        <div
-          v-if="maxLength"
-          class="absolute bottom-3 right-3 text-xs text-gray-500"
-          :class="{
-            'text-yellow-400': isNearLimit && !isAtLimit,
-            'text-red-400': isAtLimit,
-            hidden: isRecording,
-          }"
-        >
-          {{ characterCount }}/{{ maxLength }}
-        </div>
+        <!-- Character Count -->
+        <Transition name="fade">
+          <div
+            v-if="maxLength && !isRecording"
+            class="character-count"
+            :class="{
+              'near-limit': isNearLimit && !isAtLimit,
+              'at-limit': isAtLimit,
+            }"
+          >
+            {{ characterCount }}/{{ maxLength }}
+          </div>
+        </Transition>
       </div>
 
       <!-- Action Buttons -->
-      <div class="flex items-center space-x-2">
+      <div class="action-buttons">
         <!-- Voice Button -->
-        <BaseButton
-          v-if="voiceEnabled && isVoiceSupported"
-          variant="ghost"
-          size="sm"
-          :disabled="disabled"
-          :class="{
-            'text-red-400 hover:text-red-300': isRecording,
-            'text-gray-400 hover:text-gray-300': !isRecording,
-          }"
-          @click="isRecording ? stopVoiceRecording() : startVoiceRecording()"
-          :aria-label="isRecording ? '停止录音' : '开始语音录音'"
-          data-testid="voice-button"
-        >
-          <BaseIcon :name="isRecording ? 'mic-off' : 'mic'" class="w-5 h-5" />
-        </BaseButton>
+        <Transition name="fade">
+          <button
+            v-if="voiceEnabled && isVoiceSupported"
+            class="action-btn"
+            :class="{ recording: isRecording }"
+            :disabled="disabled"
+            @click="isRecording ? stopVoiceRecording() : startVoiceRecording()"
+            :aria-label="isRecording ? '停止录音' : '开始语音录音'"
+            data-testid="voice-button"
+          >
+            <BaseIcon :name="isRecording ? 'mic-off' : 'mic'" class="w-5 h-5" />
+          </button>
+        </Transition>
 
         <!-- Clear Button -->
-        <BaseButton
-          v-if="message.length > 0"
-          variant="ghost"
-          size="sm"
-          @click="clearMessage"
-          aria-label="清除消息"
-          data-testid="clear-button"
-        >
-          <BaseIcon name="x" class="w-5 h-5" />
-        </BaseButton>
+        <Transition name="fade">
+          <button
+            v-if="message.length > 0"
+            class="action-btn"
+            @click="clearMessage"
+            aria-label="清除消息"
+            data-testid="clear-button"
+          >
+            <BaseIcon name="x" class="w-5 h-5" />
+          </button>
+        </Transition>
 
         <!-- Send Button -->
-        <BaseButton
-          variant="primary"
-          size="sm"
+        <button
+          class="send-btn"
           :disabled="isSendDisabled"
           @click.stop="sendMessage($event)"
           :aria-label="isSendDisabled ? '加载中无法发送' : '发送消息'"
@@ -473,86 +475,332 @@ onUnmounted(() => {
         >
           <BaseIcon
             :name="isLoading ? 'loader' : 'send'"
-            :class="{
-              'animate-spin': isLoading,
-            }"
+            :class="{ 'animate-spin': isLoading }"
             class="w-5 h-5"
           />
-        </BaseButton>
+        </button>
       </div>
     </div>
 
     <!-- Voice Settings Hint -->
-    <div
-      v-if="voiceEnabled && !isVoiceSupported"
-      class="mt-2 text-xs text-yellow-400"
-    >
-      <BaseIcon name="info" class="w-3 h-3 inline mr-1" />
-      Voice recording is not supported in your browser
-    </div>
+    <Transition name="fade">
+      <div v-if="voiceEnabled && !isVoiceSupported" class="voice-hint">
+        <BaseIcon name="info" class="w-3 h-3" />
+        <span>您的浏览器不支持语音录制</span>
+      </div>
+    </Transition>
 
     <!-- Keyboard Shortcuts Hint -->
-    <div class="mt-2 text-xs text-gray-500 flex items-center space-x-4">
-      <span><kbd class="px-1 py-0.5 bg-gray-800 rounded">Enter</kbd> to send</span>
-      <span
-        ><kbd class="px-1 py-0.5 bg-gray-800 rounded">Shift</kbd> +
-        <kbd class="px-1 py-0.5 bg-gray-800 rounded">Enter</kbd> for new line</span
-      >
-      <span v-if="voiceEnabled">
-        <kbd class="px-1 py-0.5 bg-gray-800 rounded">Ctrl</kbd> +
-        <kbd class="px-1 py-0.5 bg-gray-800 rounded">Shift</kbd> +
-        <kbd class="px-1 py-0.5 bg-gray-800 rounded">V</kbd> for voice
-      </span>
+    <div class="shortcuts-hint">
+      <span><kbd>Enter</kbd> 发送</span>
+      <span><kbd>Shift</kbd> + <kbd>Enter</kbd> 换行</span>
+      <span v-if="voiceEnabled"> <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> 语音 </span>
     </div>
   </div>
 </template>
 
 <style scoped>
 .message-input-container {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  padding: 16px 20px;
 }
 
-/* Custom scrollbar for textarea */
-textarea::-webkit-scrollbar {
+/* Character Counter */
+.character-counter {
+  text-align: right;
+  font-size: 12px;
+  color: rgba(234, 179, 8, 0.8);
+  margin-bottom: 8px;
+  transition: color 0.2s ease;
+}
+
+.character-counter.at-limit {
+  color: rgba(239, 68, 68, 0.9);
+}
+
+/* Input Wrapper */
+.input-wrapper {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+/* Textarea Container */
+.textarea-container {
+  flex: 1;
+  position: relative;
+}
+
+/* Message Textarea */
+.message-textarea {
+  width: 100%;
+  min-height: 48px;
+  max-height: 200px;
+  padding: 14px 16px;
+  padding-right: 80px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 14px;
+  line-height: 1.5;
+  resize: none;
+  transition: all 0.2s ease;
+}
+
+.message-textarea::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.message-textarea:focus {
+  outline: none;
+  border-color: rgba(59, 130, 246, 0.5);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.message-textarea:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.message-textarea.recording {
+  border-color: rgba(239, 68, 68, 0.5);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+}
+
+.message-textarea.near-limit {
+  border-color: rgba(234, 179, 8, 0.5);
+}
+
+.message-textarea.at-limit {
+  border-color: rgba(239, 68, 68, 0.5);
+}
+
+/* Recording Indicator */
+.recording-indicator {
+  position: absolute;
+  bottom: 14px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: rgba(239, 68, 68, 0.9);
+}
+
+.recording-dot {
+  width: 8px;
+  height: 8px;
+  background: #ef4444;
+  border-radius: 50%;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* Character Count */
+.character-count {
+  position: absolute;
+  bottom: 14px;
+  right: 16px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+  transition: color 0.2s ease;
+}
+
+.character-count.near-limit {
+  color: rgba(234, 179, 8, 0.8);
+}
+
+.character-count.at-limit {
+  color: rgba(239, 68, 68, 0.9);
+}
+
+/* Action Buttons */
+.action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.action-btn {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.action-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.action-btn.recording {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+}
+
+/* Send Button */
+.send-btn {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  border: none;
+  border-radius: 12px;
+  color: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.send-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+}
+
+.send-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Voice Hint */
+.voice-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: rgba(234, 179, 8, 0.8);
+}
+
+/* Shortcuts Hint */
+.shortcuts-hint {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.shortcuts-hint kbd {
+  padding: 2px 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 11px;
+}
+
+/* Custom Scrollbar */
+.message-textarea::-webkit-scrollbar {
   width: 6px;
 }
 
-textarea::-webkit-scrollbar-track {
+.message-textarea::-webkit-scrollbar-track {
   background: transparent;
 }
 
-textarea::-webkit-scrollbar-thumb {
-  background: #475569;
+.message-textarea::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 3px;
 }
 
-textarea::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
+.message-textarea::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
 }
 
-/* Voice recording animation */
-@keyframes pulse-red {
+/* Animations */
+@keyframes pulse {
   0%,
   100% {
     opacity: 1;
+    transform: scale(1);
   }
   50% {
     opacity: 0.5;
+    transform: scale(1.2);
   }
 }
 
-.animate-pulse-red {
-  animation: pulse-red 1.5s ease-in-out infinite;
+.animate-spin {
+  animation: spin 1s linear infinite;
 }
 
-/* Focus styles */
-textarea:focus {
-  outline: none;
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-/* Disabled styles */
-textarea:disabled {
-  cursor: not-allowed;
+/* Fade Transition */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .message-input-container {
+    padding: 12px 16px;
+  }
+
+  .message-textarea {
+    padding: 12px 14px;
+    padding-right: 70px;
+    font-size: 13px;
+  }
+
+  .action-btn,
+  .send-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .shortcuts-hint {
+    display: none;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .recording-dot {
+    animation: none;
+  }
+
+  .animate-spin {
+    animation: none;
+  }
+
+  .message-textarea,
+  .action-btn,
+  .send-btn {
+    transition: none;
+  }
 }
 </style>

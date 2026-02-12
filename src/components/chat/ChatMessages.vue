@@ -65,7 +65,7 @@ const props = withDefaults(defineProps<Props>(), {
   streamingMessage: '',
   isStreaming: false,
   activeToolCalls: () => new Map(),
-  animationsEnabled: true
+  animationsEnabled: true,
 })
 
 /**
@@ -95,7 +95,7 @@ let scrollTimeout: number | null = null
 // Computed properties
 const displayMessages = computed(() => {
   const msgs = props.messages || []
-  return msgs.filter(msg => {
+  return msgs.filter((msg) => {
     // Include messages with content OR messages that are tool calls
     const hasContent = msg.content && msg.content.trim().length > 0
     const hasToolCalls = msg.metadata?.toolCalls && msg.metadata.toolCalls.length > 0
@@ -116,7 +116,7 @@ const scrollToBottom = (smooth: boolean = true) => {
   if (smooth) {
     container.scrollTo({
       top: container.scrollHeight,
-      behavior: 'smooth'
+      behavior: 'smooth',
     })
   } else {
     container.scrollTop = container.scrollHeight
@@ -131,7 +131,8 @@ const checkIfNearBottom = () => {
 
   const container = messagesContainerRef.value
   const threshold = 100 // pixels from bottom
-  const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight <= threshold
+  const isNearBottom =
+    container.scrollHeight - container.scrollTop - container.clientHeight <= threshold
 
   showScrollToBottom.value = !isNearBottom && hasMessages.value
 }
@@ -182,13 +183,13 @@ const animateNewMessage = (element: Element) => {
   slideIn(el, 'up', {
     duration: 0.6,
     delay: 0.1,
-    ease: 'power2.out'
+    ease: 'power2.out',
   })
 }
 
 // Utility: set element invisible before enter (for type-safe hooks)
 const setElementInvisible = (element: Element) => {
-  (element as HTMLElement).style.opacity = '0'
+  ;(element as HTMLElement).style.opacity = '0'
 }
 
 const animateMessages = () => {
@@ -199,7 +200,7 @@ const animateMessages = () => {
     staggerIn(elements, {
       duration: 0.5,
       stagger: 0.1,
-      ease: 'power2.out'
+      ease: 'power2.out',
     })
   }
 }
@@ -215,7 +216,7 @@ watch(
       await nextTick()
       setTimeout(animateMessages, 100)
     }
-  }
+  },
 )
 
 // Watch for streaming updates
@@ -225,7 +226,7 @@ watch(
     if (props.isStreaming) {
       await autoScrollIfNeeded()
     }
-  }
+  },
 )
 
 // Copy message to clipboard
@@ -301,7 +302,7 @@ onUnmounted(() => {
   }
 
   // Clear message element references and remove any attached data
-  messageElementsRef.value.forEach(el => {
+  messageElementsRef.value.forEach((el) => {
     // Remove any attached event listeners or data
     el.removeEventListener('animationend', null as any)
     el.removeEventListener('transitionend', null as any)
@@ -312,39 +313,43 @@ onUnmounted(() => {
 // Expose methods for parent component
 defineExpose({
   scrollToBottom,
-  checkIfNearBottom
+  checkIfNearBottom,
 })
 </script>
 
 <template>
-  <div
-    ref="messagesContainerRef"
-    class="chat-messages-container flex-1 overflow-y-auto p-4 space-y-4 relative"
-    @scroll="handleScroll"
-  >
+  <div ref="messagesContainerRef" class="chat-messages-container" @scroll="handleScroll">
     <!-- Welcome message when no messages -->
-    <div v-if="!hasMessages && !isLoading" class="flex items-center justify-center h-full">
-      <div class="text-center max-w-md">
-        <div class="mb-6">
-          <BaseIcon name="message-circle" class="w-16 h-16 mx-auto text-primary-600 mb-4" />
+    <div v-if="!hasMessages && !isLoading" class="welcome-container">
+      <div class="welcome-content">
+        <div class="welcome-icon">
+          <BaseIcon name="sparkles" class="w-10 h-10" />
         </div>
-        <h3 class="text-xl font-semibold text-gray-100 mb-2">
-          欢迎使用 Ron AI 智能助手
-        </h3>
-        <p class="text-gray-400 mb-6">
-          开始与我们的智能助手对话。我将帮助您解答问题并完成各种任务。
-        </p>
-        <div class="space-y-2 text-sm text-gray-500">
-          <p>💬 询问我任何话题的问题</p>
-          <p>🔧 获取任务和问题解决方面的帮助</p>
-          <p>📚 接收书籍推荐</p>
-          <p>🎯 使用语音命令进行免提交互</p>
+        <h3 class="welcome-title">欢迎使用 Ron AI 智能助手</h3>
+        <p class="welcome-desc">开始与我们的智能助手对话，我将帮助您解答问题并完成各种任务。</p>
+        <div class="welcome-features">
+          <div class="feature-item">
+            <BaseIcon name="message-circle" class="w-5 h-5" />
+            <span>询问任何话题的问题</span>
+          </div>
+          <div class="feature-item">
+            <BaseIcon name="wrench" class="w-5 h-5" />
+            <span>获取任务和问题解决帮助</span>
+          </div>
+          <div class="feature-item">
+            <BaseIcon name="book-open" class="w-5 h-5" />
+            <span>接收个性化书籍推荐</span>
+          </div>
+          <div class="feature-item">
+            <BaseIcon name="mic" class="w-5 h-5" />
+            <span>使用语音命令免提交互</span>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- Messages -->
-    <div v-if="hasMessages" class="space-y-4">
+    <div v-if="hasMessages" class="messages-list">
       <!-- User and Assistant Messages -->
       <TransitionGroup
         name="message"
@@ -367,41 +372,34 @@ defineExpose({
       </TransitionGroup>
 
       <!-- Active Tool Calls -->
-      <div v-if="activeToolCalls.size > 0" class="space-y-2 mb-4">
-        <div class="text-sm text-gray-400 font-medium mb-2">🔧 执行进度:</div>
-        <TransitionGroup
-          name="tool-call"
-          tag="div"
-          class="space-y-2"
-        >
+      <div v-if="activeToolCalls.size > 0" class="tool-calls-container">
+        <div class="tool-calls-header">
+          <BaseIcon name="loader" class="w-4 h-4 animate-spin" />
+          <span>执行进度</span>
+        </div>
+        <TransitionGroup name="tool-call" tag="div" class="tool-calls-list">
           <div
             v-for="toolCall in Array.from(activeToolCalls.values())"
             :key="toolCall.id"
-            class="bg-gray-900/50 border border-gray-800 rounded-lg p-3 text-sm"
+            class="tool-call-card"
           >
-            <div class="flex items-center justify-between">
-              <div class="flex items-center space-x-2">
-                <div class="w-2 h-2 rounded-full"
-                  :class="{
-                    'bg-yellow-500 animate-pulse': toolCall.status === 'pending',
-                    'bg-blue-500 animate-pulse': toolCall.status === 'running',
-                    'bg-green-500': toolCall.status === 'completed',
-                    'bg-red-500': toolCall.status === 'error'
-                  }"
-                />
-                <span class="font-medium text-gray-200">{{ toolCall.name }}</span>
-              </div>
-              <span class="text-xs text-gray-500 capitalize">{{ toolCall.status }}</span>
+            <div class="tool-call-info">
+              <div class="tool-status-dot" :class="toolCall.status"></div>
+              <span class="tool-name">{{ toolCall.name }}</span>
+              <span class="tool-status">{{ toolCall.status }}</span>
             </div>
-            <div v-if="toolCall.arguments && Object.keys(toolCall.arguments).length > 0" class="mt-2 text-xs text-gray-400">
-              <div class="font-mono bg-gray-950/50 rounded p-2">
-                {{ JSON.stringify(toolCall.arguments, null, 2) }}
-              </div>
+            <div
+              v-if="toolCall.arguments && Object.keys(toolCall.arguments).length > 0"
+              class="tool-args"
+            >
+              <pre>{{ JSON.stringify(toolCall.arguments, null, 2) }}</pre>
             </div>
-            <div v-if="toolCall.result" class="mt-2 text-xs text-gray-300">
-              <div class="bg-gray-950/50 rounded p-2 max-h-32 overflow-y-auto">
-                <pre class="whitespace-pre-wrap">{{ typeof toolCall.result === 'string' ? toolCall.result : JSON.stringify(toolCall.result, null, 2) }}</pre>
-              </div>
+            <div v-if="toolCall.result" class="tool-result">
+              <pre>{{
+                typeof toolCall.result === 'string'
+                  ? toolCall.result
+                  : JSON.stringify(toolCall.result, null, 2)
+              }}</pre>
             </div>
           </div>
         </TransitionGroup>
@@ -411,81 +409,76 @@ defineExpose({
       <Transition
         name="streaming"
         appear
-        @enter="(el) => {
-          if (props.animationsEnabled) {
-            fadeIn(el as HTMLElement, { duration: 0.3 })
+        @enter="
+          (el) => {
+            if (props.animationsEnabled) {
+              fadeIn(el as HTMLElement, { duration: 0.3 })
+            }
           }
-        }"
+        "
       >
         <div v-if="isStreaming && streamingMessage" class="streaming-message">
-          <div class="flex items-start space-x-3 max-w-4xl mr-auto">
-            <!-- AI Avatar -->
-            <div class="flex-shrink-0 w-8 h-8 bg-gradient-to-br from-primary-500 to-primary-700 rounded-full flex items-center justify-center text-white font-semibold text-sm shadow-lg">
-              AI
-            </div>
-
-            <!-- Message Content -->
-            <div class="flex-1 bg-gray-900/50 backdrop-blur-sm border border-gray-800 rounded-lg shadow-lg overflow-hidden">
-              <TypewriterMessage
-                :content="streamingMessage"
-                :is-typing="isStreaming"
-                :speed="25"
-                :auto-scroll="true"
-                :show-controls="true"
-                @finished="onTypewriterFinished"
-              />
-            </div>
+          <div class="streaming-avatar">
+            <BaseIcon name="bot" class="w-4 h-4" />
+          </div>
+          <div class="streaming-content">
+            <TypewriterMessage
+              :content="streamingMessage"
+              :is-typing="isStreaming"
+              :speed="25"
+              :auto-scroll="true"
+              :show-controls="true"
+              @finished="onTypewriterFinished"
+            />
           </div>
         </div>
       </Transition>
     </div>
 
-      <!-- Loading Indicator -->
-      <div v-if="isLoading" class="flex items-center space-x-2 text-gray-400">
-        <div class="flex space-x-1">
-          <div class="w-2 h-2 bg-primary-500 rounded-full animate-bounce" style="animation-delay: 0ms;"></div>
-          <div class="w-2 h-2 bg-primary-500 rounded-full animate-bounce" style="animation-delay: 150ms;"></div>
-          <div class="w-2 h-2 bg-primary-500 rounded-full animate-bounce" style="animation-delay: 300ms;"></div>
-        </div>
-        <span class="text-sm">AI 正在思考…</span>
+    <!-- Loading Indicator -->
+    <div v-if="isLoading" class="loading-indicator">
+      <div class="loading-dots">
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
       </div>
+      <span>AI 正在思考...</span>
     </div>
 
-  
-
-  <!-- Scroll to Bottom Button -->
-  <Transition
-    name="scroll-button"
-    enter-active-class="transition-all duration-200 ease-out"
-    enter-from-class="opacity-0 transform translate-y-2"
-    enter-to-class="opacity-100 transform translate-y-0"
-    leave-active-class="transition-all duration-200 ease-in"
-    leave-from-class="opacity-100 transform translate-y-0"
-    leave-to-class="opacity-0 transform translate-y-2"
-  >
-    <button
-      v-if="showScrollToBottom"
-      ref="scrollButtonRef"
-      @click="() => scrollToBottom()"
-      class="fixed bottom-24 right-8 bg-primary-600 hover:bg-primary-700 text-white p-3 rounded-full shadow-lg z-10 transition-all duration-200 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-primary-500"
-      aria-label="滚动到底部"
+    <!-- Scroll to Bottom Button -->
+    <Transition
+      name="scroll-button"
+      enter-active-class="transition-all duration-200 ease-out"
+      enter-from-class="opacity-0 translate-y-2"
+      enter-to-class="opacity-100 translate-y-0"
+      leave-active-class="transition-all duration-200 ease-in"
+      leave-from-class="opacity-100 translate-y-0"
+      leave-to-class="opacity-0 translate-y-2"
     >
-      <BaseIcon name="arrow-down" class="w-5 h-5" />
-      <span
-        v-if="hasMessages"
-        class="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center"
+      <button
+        v-if="showScrollToBottom"
+        ref="scrollButtonRef"
+        @click="() => scrollToBottom()"
+        class="scroll-to-bottom-btn"
+        aria-label="滚动到底部"
       >
-        {{ displayMessages.length }}
-      </span>
-    </button>
-  </Transition>
+        <BaseIcon name="arrow-down" class="w-5 h-5" />
+        <span v-if="hasMessages" class="unread-badge">
+          {{ displayMessages.length }}
+        </span>
+      </button>
+    </Transition>
+  </div>
 </template>
 
 <style scoped>
 .chat-messages-container {
-  /* Custom scrollbar */
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  position: relative;
   scrollbar-width: thin;
-  scrollbar-color: #475569 #1e293b;
+  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
 }
 
 .chat-messages-container::-webkit-scrollbar {
@@ -493,21 +486,312 @@ defineExpose({
 }
 
 .chat-messages-container::-webkit-scrollbar-track {
-  background: #1e293b;
+  background: transparent;
 }
 
 .chat-messages-container::-webkit-scrollbar-thumb {
-  background: #475569;
+  background: rgba(255, 255, 255, 0.1);
   border-radius: 3px;
 }
 
 .chat-messages-container::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
+  background: rgba(255, 255, 255, 0.2);
 }
 
-/* Streaming message animation */
+/* Welcome Container */
+.welcome-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 20px;
+}
+
+.welcome-content {
+  text-align: center;
+  max-width: 480px;
+}
+
+.welcome-icon {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(139, 92, 246, 0.2) 100%);
+  border-radius: 24px;
+  color: rgba(59, 130, 246, 0.9);
+}
+
+.welcome-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.95);
+  margin-bottom: 12px;
+}
+
+.welcome-desc {
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 1.6;
+  margin-bottom: 32px;
+}
+
+.welcome-features {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+  transition: all 0.2s ease;
+}
+
+.feature-item:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Messages List */
+.messages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Tool Calls Container */
+.tool-calls-container {
+  margin-top: 16px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+}
+
+.tool-calls-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.7);
+  margin-bottom: 12px;
+}
+
+.tool-calls-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tool-call-card {
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.tool-call-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tool-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.tool-status-dot.pending {
+  background: #eab308;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.tool-status-dot.running {
+  background: #3b82f6;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.tool-status-dot.completed {
+  background: #22c55e;
+}
+
+.tool-status-dot.error {
+  background: #ef4444;
+}
+
+.tool-name {
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.tool-status {
+  font-size: 11px;
+  padding: 2px 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.5);
+  text-transform: capitalize;
+}
+
+.tool-args,
+.tool-result {
+  margin-top: 8px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+  overflow-x: auto;
+}
+
+.tool-args pre,
+.tool-result pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* Streaming Message */
+.streaming-message {
+  display: flex;
+  gap: 12px;
+  animation: pulse-streaming 2s ease-in-out infinite;
+}
+
+.streaming-avatar {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.streaming-content {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.04) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  border-bottom-left-radius: 4px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+/* Loading Indicator */
+.loading-indicator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+}
+
+.loading-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.loading-dots .dot {
+  width: 8px;
+  height: 8px;
+  background: #3b82f6;
+  border-radius: 50%;
+  animation: bounce 1.4s ease-in-out infinite;
+}
+
+.loading-dots .dot:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.loading-dots .dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.loading-dots .dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+/* Scroll to Bottom Button */
+.scroll-to-bottom-btn {
+  position: fixed;
+  bottom: 100px;
+  right: 24px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  border: none;
+  border-radius: 50%;
+  color: white;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
+  transition: all 0.2s ease;
+  z-index: 10;
+}
+
+.scroll-to-bottom-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
+}
+
+.unread-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  background: #ef4444;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Animations */
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.2);
+  }
+}
+
 @keyframes pulse-streaming {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 1;
   }
   50% {
@@ -515,19 +799,10 @@ defineExpose({
   }
 }
 
-.streaming-message {
-  animation: pulse-streaming 2s ease-in-out infinite;
-}
-
-/* Scroll button animation */
-.scroll-button-enter-active,
-.scroll-button-leave-active {
-  transition: all 0.2s ease;
-}
-
-/* Loading dots animation */
-@keyframes bounce-dot {
-  0%, 80%, 100% {
+@keyframes bounce {
+  0%,
+  80%,
+  100% {
     transform: scale(0.8);
     opacity: 0.5;
   }
@@ -537,11 +812,7 @@ defineExpose({
   }
 }
 
-.animate-bounce {
-  animation: bounce-dot 1.4s infinite ease-in-out both;
-}
-
-/* Message transitions */
+/* Message Transitions */
 .message-enter-active,
 .message-leave-active {
   transition: all 0.3s ease;
@@ -557,14 +828,33 @@ defineExpose({
   transform: translateY(-10px);
 }
 
-/* Reduced motion support */
+/* Responsive */
+@media (max-width: 768px) {
+  .chat-messages-container {
+    padding: 16px;
+  }
+
+  .welcome-features {
+    grid-template-columns: 1fr;
+  }
+
+  .scroll-to-bottom-btn {
+    bottom: 90px;
+    right: 16px;
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
   .chat-messages-container {
     scroll-behavior: auto;
   }
 
-  .animate-bounce,
-  .animate-pulse,
+  .loading-dots .dot,
+  .tool-status-dot.pending,
+  .tool-status-dot.running,
   .streaming-message {
     animation: none;
   }

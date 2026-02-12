@@ -1,66 +1,26 @@
 <script setup lang="ts">
-/**
- * MessageBubble 组件
- *
- * @description
- * 显示聊天消息的气泡组件，支持用户消息和AI助手消息。
- * 集成了DOMPurify进行XSS防护，支持消息展开/折叠、复制、重试和删除操作。
- *
- * @features
- * - XSS防护：使用DOMPurify过滤HTML内容
- * - 消息展开：长消息支持展开/折叠
- * - 快捷操作：复制、重试、删除消息
- * - 流式标记：显示流式响应状态
- * - 时间戳：显示消息发送时间
- * - 工具调用：显示AI工具调用信息
- *
- * @example
- * ```vue
- * <MessageBubble
- *   :message="chatMessage"
- *   :is-streaming="false"
- *   :show-timestamp="true"
- *   @copy="handleCopy"
- *   @retry="handleRetry"
- *   @delete="handleDelete"
- * />
- * ```
- */
 import { computed, ref, nextTick, onMounted } from 'vue'
 import type { ChatMessage, ToolCall } from '@/types'
 import { BaseButton, BaseIcon } from '@/components/ui'
 import { timeAgo, truncateText } from '@/utils'
 import DOMPurify from 'dompurify'
 
-/**
- * 组件Props
- */
 interface Props {
-  /** 聊天消息对象 */
   message: ChatMessage
-  /** 是否正在流式输出 */
   isStreaming?: boolean
-  /** 是否显示时间戳 */
   showTimestamp?: boolean
-  /** 是否显示操作按钮 */
   showActions?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   isStreaming: false,
   showTimestamp: true,
-  showActions: true
+  showActions: true,
 })
 
-/**
- * 组件事件
- */
 const emit = defineEmits<{
-  /** 复制消息内容 */
   copy: [content: string]
-  /** 重试发送消息 */
   retry: [messageId: string]
-  /** 删除消息 */
   delete: [messageId: string]
 }>()
 
@@ -71,38 +31,28 @@ const isUser = computed(() => props.message.role === 'user')
 const isAssistant = computed(() => props.message.role === 'assistant')
 
 const bubbleClass = computed(() => {
-  const base = 'chat-bubble relative group max-w-2xl'
-  const roleClass = isUser.value ? 'chat-bubble-user ml-auto' : 'chat-bubble-ai mr-auto'
-  const streamingClass = props.isStreaming ? 'border-2 border-dashed border-primary-400/50' : ''
-
+  const base = 'message-bubble relative group'
+  const roleClass = isUser.value ? 'message-bubble-user' : 'message-bubble-ai'
+  const streamingClass = props.isStreaming ? 'message-bubble-streaming' : ''
   return [base, roleClass, streamingClass].filter(Boolean).join(' ')
 })
 
 const formattedContent = computed(() => {
   if (!props.message.content) return ''
-
-  // Handle code blocks
   let content = props.message.content
-
-  // Simple markdown-like formatting
   content = content.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
   content = content.replace(/\*(.*?)\*/g, '<em>$1</em>')
-  content = content.replace(/`(.*?)`/g, '<code class="bg-gray-800 px-1 py-0.5 rounded text-sm">$1</code>')
-
-  // Handle newlines
+  content = content.replace(/`(.*?)`/g, '<code class="inline-code">$1</code>')
   content = content.replace(/\n/g, '<br>')
-
   return content
 })
 
-// 消毒 HTML 内容以防止 XSS 攻击
 const sanitizedContent = computed(() => {
   const content = formattedContent.value
-  const displayContent = !isExpanded.value && content.length > 500
-    ? truncateText(content.replace(/<[^>]*>/g, ''), 500)
-    : content
-
-  // 配置 DOMPurify 允许的标签和属性
+  const displayContent =
+    !isExpanded.value && content.length > 500
+      ? truncateText(content.replace(/<[^>]*>/g, ''), 500)
+      : content
   return DOMPurify.sanitize(displayContent, {
     ALLOWED_TAGS: ['strong', 'em', 'code', 'br', 'p', 'ul', 'ol', 'li', 'blockquote', 'pre'],
     ALLOWED_ATTR: ['class'],
@@ -144,15 +94,13 @@ const toggleExpand = () => {
   isExpanded.value = !isExpanded.value
 }
 
-// Auto-scroll to message when it appears
 onMounted(async () => {
   await nextTick()
   if (messageRef.value) {
-    // 检查用户是否偏好减少动画
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     messageRef.value.scrollIntoView({
       behavior: prefersReducedMotion ? 'auto' : 'smooth',
-      block: 'nearest'
+      block: 'nearest',
     })
   }
 })
@@ -160,116 +108,81 @@ onMounted(async () => {
 
 <template>
   <div ref="messageRef" :class="bubbleClass">
-    <!-- Message Header -->
-    <div v-if="showTimestamp || hasToolCalls" class="flex items-center justify-between mb-2 text-xs text-gray-500">
-      <div class="flex items-center space-x-2">
-        <span v-if="showTimestamp" class="opacity-70">
-          {{ timestamp }}
-        </span>
-        <span v-if="hasToolCalls" class="inline-flex items-center space-x-1">
-          <BaseIcon name="tool" class="w-3 h-3" />
-          <span>{{ message.metadata?.toolCalls?.length }} tool{{ message.metadata?.toolCalls?.length === 1 ? '' : 's' }}</span>
-        </span>
-      </div>
-
-      <!-- Message Actions -->
-      <div v-if="showActions" class="opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center space-x-1">
-        <BaseButton
-          variant="ghost"
-          size="xs"
-          @click="copyToClipboard"
-          class="p-1"
-          aria-label="复制消息"
-        >
-          <BaseIcon name="copy" class="w-3 h-3" />
-        </BaseButton>
-
-        <BaseButton
-          v-if="isAssistant"
-          variant="ghost"
-          size="xs"
-          @click="retryMessage"
-          class="p-1"
-          aria-label="重试消息"
-        >
-          <BaseIcon name="refresh-cw" class="w-3 h-3" />
-        </BaseButton>
-
-        <BaseButton
-          variant="ghost"
-          size="xs"
-          @click="deleteMessage"
-          class="p-1"
-          aria-label="删除消息"
-        >
-          <BaseIcon name="trash-2" class="w-3 h-3" />
-        </BaseButton>
-      </div>
+    <!-- Avatar -->
+    <div class="message-avatar" :class="isUser ? 'message-avatar-user' : 'message-avatar-ai'">
+      <BaseIcon v-if="isUser" name="user" class="w-4 h-4" />
+      <BaseIcon v-else name="bot" class="w-4 h-4" />
     </div>
 
-    <!-- Message Content -->
-    <div class="relative">
-      <!-- Streaming Indicator -->
-      <div v-if="isStreaming" class="absolute -top-2 -right-2">
-        <div class="w-2 h-2 bg-primary-500 rounded-full animate-pulse"></div>
+    <!-- Message Content Container -->
+    <div class="message-content-wrapper">
+      <!-- Message Header -->
+      <div v-if="showTimestamp || hasToolCalls" class="message-header">
+        <div class="message-meta">
+          <span class="message-role">{{ isUser ? '你' : 'AI' }}</span>
+          <span v-if="showTimestamp" class="message-time">{{ timestamp }}</span>
+        </div>
+
+        <!-- Message Actions -->
+        <div v-if="showActions" class="message-actions">
+          <button @click="copyToClipboard" class="action-btn" title="复制">
+            <BaseIcon name="copy" class="w-3.5 h-3.5" />
+          </button>
+          <button v-if="isAssistant" @click="retryMessage" class="action-btn" title="重试">
+            <BaseIcon name="refresh-cw" class="w-3.5 h-3.5" />
+          </button>
+          <button @click="deleteMessage" class="action-btn action-btn-danger" title="删除">
+            <BaseIcon name="trash-2" class="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
-      <!-- Message Text -->
-      <div class="prose prose-sm prose-invert max-w-none">
-        <!-- 使用插槽内容如果提供，否则使用默认内容 -->
-        <slot name="content">
-          <div v-html="sanitizedContent" />
-        </slot>
+      <!-- Message Body -->
+      <div class="message-body">
+        <!-- Streaming Indicator -->
+        <div v-if="isStreaming" class="streaming-indicator">
+          <div class="streaming-dot"></div>
+        </div>
+
+        <!-- Message Text -->
+        <div class="message-text">
+          <slot name="content">
+            <div v-html="sanitizedContent" />
+          </slot>
+        </div>
+
+        <!-- Expand/Collapse Button -->
+        <button v-if="shouldShowExpand" @click="toggleExpand" class="expand-btn">
+          {{ isExpanded ? '收起' : '展开全部' }}
+        </button>
       </div>
 
-      <!-- Expand/Collapse Button -->
-      <BaseButton
-        v-if="shouldShowExpand"
-        variant="ghost"
-        size="xs"
-        @click="toggleExpand"
-        class="mt-2 text-primary-400 hover:text-primary-300"
-      >
-        {{ isExpanded ? 'Show less' : 'Show more' }}
-      </BaseButton>
-    </div>
-
-    <!-- Tool Calls Display -->
-    <div v-if="hasToolCalls" class="mt-3 space-y-2">
-      <div
-        v-for="(toolCall, index) in message.metadata?.toolCalls"
-        :key="toolCall.id || index"
-        class="bg-gray-800/50 rounded-lg p-3 border border-gray-700"
-      >
-        <div class="flex items-center justify-between mb-2">
-          <div class="flex items-center space-x-2">
-            <BaseIcon name="tool" class="w-4 h-4 text-accent-400" />
-            <span class="text-sm font-medium text-gray-200">
-              {{ toolCall.name }}
-            </span>
-            <span
-              :class="[
-                'text-xs px-2 py-1 rounded-full',
-                toolCall.status === 'completed' ? 'bg-green-500/20 text-green-400' :
-                toolCall.status === 'failed' ? 'bg-red-500/20 text-red-400' :
-                'bg-yellow-500/20 text-yellow-400'
-              ]"
-            >
+      <!-- Tool Calls Display -->
+      <div v-if="hasToolCalls" class="tool-calls">
+        <div
+          v-for="(toolCall, index) in message.metadata?.toolCalls"
+          :key="toolCall.id || index"
+          class="tool-call-item"
+        >
+          <div class="tool-call-header">
+            <BaseIcon name="tool" class="w-4 h-4 text-primary-400" />
+            <span class="tool-call-name">{{ toolCall.name }}</span>
+            <span class="tool-call-status" :class="`status-${toolCall.status}`">
               {{ toolCall.status }}
             </span>
           </div>
-        </div>
-
-        <div v-if="toolCall.arguments && Object.keys(toolCall.arguments).length > 0" class="text-xs text-gray-400">
-          <div class="font-mono bg-gray-900 rounded p-2 mt-1">
+          <div
+            v-if="toolCall.arguments && Object.keys(toolCall.arguments).length > 0"
+            class="tool-call-args"
+          >
             <pre>{{ JSON.stringify(toolCall.arguments, null, 2) }}</pre>
           </div>
-        </div>
-
-        <div v-if="toolCall.result" class="text-xs text-gray-300 mt-2">
-          <div class="font-medium mb-1">Result:</div>
-          <div class="bg-gray-900 rounded p-2">
-            <pre>{{ typeof toolCall.result === 'object' ? JSON.stringify(toolCall.result, null, 2) : toolCall.result }}</pre>
+          <div v-if="toolCall.result" class="tool-call-result">
+            <pre>{{
+              typeof toolCall.result === 'object'
+                ? JSON.stringify(toolCall.result, null, 2)
+                : toolCall.result
+            }}</pre>
           </div>
         </div>
       </div>
@@ -278,46 +191,341 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.chat-bubble {
-  @apply break-words;
+.message-bubble {
+  display: flex;
+  gap: 12px;
+  max-width: 85%;
+  animation: messageIn 0.3s ease-out;
 }
 
-/* Custom styles for markdown content */
-.prose :deep(code) {
-  @apply bg-gray-800 px-1 py-0.5 rounded text-sm font-mono;
+.message-bubble-user {
+  flex-direction: row-reverse;
+  margin-left: auto;
 }
 
-.prose :deep(pre) {
-  @apply bg-gray-900 rounded p-3 overflow-x-auto text-sm;
+.message-bubble-ai {
+  flex-direction: row;
+  margin-right: auto;
 }
 
-.prose :deep(pre code) {
-  @apply bg-transparent p-0;
+/* Avatar Styles */
+.message-avatar {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
 }
 
-.prose :deep(blockquote) {
-  @apply border-l-4 border-primary-500 pl-4 italic text-gray-300;
+.message-avatar-user {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: white;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
 }
 
-.prose :deep(ul), .prose :deep(ol) {
-  @apply space-y-1 my-2;
+.message-avatar-ai {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.8);
 }
 
-.prose :deep(li) {
-  @apply ml-4;
+/* Content Wrapper */
+.message-content-wrapper {
+  flex: 1;
+  min-width: 0;
 }
 
-/* Animation for streaming messages */
-@keyframes pulse-border {
-  0%, 100% {
-    border-color: rgba(59, 130, 246, 0.3);
+/* Message Header */
+.message-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  gap: 8px;
+}
+
+.message-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.message-role {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.message-time {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* Message Actions */
+.message-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.message-bubble:hover .message-actions {
+  opacity: 1;
+}
+
+.action-btn {
+  padding: 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: none;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.action-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.action-btn-danger:hover {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+}
+
+/* Message Body */
+.message-body {
+  position: relative;
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.message-bubble-user .message-body {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  border-bottom-right-radius: 4px;
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.25);
+}
+
+.message-bubble-ai .message-body {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.04) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom-left-radius: 4px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+
+/* Streaming Indicator */
+.streaming-indicator {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+}
+
+.streaming-dot {
+  width: 8px;
+  height: 8px;
+  background: #3b82f6;
+  border-radius: 50%;
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* Message Text */
+.message-text {
+  word-break: break-word;
+}
+
+.message-text :deep(strong) {
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.message-text :deep(em) {
+  font-style: italic;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.message-text :deep(.inline-code) {
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+}
+
+.message-bubble-user .message-text :deep(.inline-code) {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Expand Button */
+.expand-btn {
+  margin-top: 8px;
+  padding: 4px 12px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.05);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.expand-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* Tool Calls */
+.tool-calls {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tool-call-item {
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.tool-call-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.tool-call-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.tool-call-status {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  text-transform: capitalize;
+}
+
+.status-completed {
+  background: rgba(34, 197, 94, 0.2);
+  color: #22c55e;
+}
+
+.status-running {
+  background: rgba(59, 130, 246, 0.2);
+  color: #3b82f6;
+}
+
+.status-pending {
+  background: rgba(234, 179, 8, 0.2);
+  color: #eab308;
+}
+
+.status-failed {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+}
+
+.tool-call-args,
+.tool-call-result {
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  color: rgba(255, 255, 255, 0.7);
+  background: rgba(0, 0, 0, 0.3);
+  padding: 8px;
+  border-radius: 6px;
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.tool-call-args pre,
+.tool-call-result pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* Animations */
+@keyframes messageIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
   }
   50% {
-    border-color: rgba(59, 130, 246, 0.6);
+    opacity: 0.5;
+    transform: scale(1.2);
   }
 }
 
-.border-dashed.border-primary-400\/50 {
-  animation: pulse-border 2s ease-in-out infinite;
+/* Streaming Animation */
+.message-bubble-streaming .message-body {
+  animation: glow 2s ease-in-out infinite;
+}
+
+@keyframes glow {
+  0%,
+  100% {
+    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.2);
+  }
+  50% {
+    box-shadow: 0 4px 24px rgba(59, 130, 246, 0.4);
+  }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .message-bubble {
+    max-width: 90%;
+  }
+
+  .message-avatar {
+    width: 32px;
+    height: 32px;
+  }
+
+  .message-body {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .message-bubble {
+    animation: none;
+  }
+
+  .streaming-dot {
+    animation: none;
+  }
+
+  .message-bubble-streaming .message-body {
+    animation: none;
+  }
 }
 </style>
