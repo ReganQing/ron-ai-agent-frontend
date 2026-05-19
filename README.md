@@ -13,7 +13,7 @@
   [![Vue Version](https://img.shields.io/badge/Vue-3.5-4FC08D?style=flat-square&logo=vue.js&logoColor=white)](https://vuejs.org/)
   [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
   [![Vite](https://img.shields.io/badge/Vite-7.1-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
-  [![Node Version](https://img.shields.io/badge/Node-%20%3E%3D2022.19.0-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
+  [![Node Version](https://img.shields.io/badge/Node-%5E20.19.0%20%7C%7C%20%3E%3D22.12.0-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 
   <!-- Short Description -->
@@ -141,7 +141,7 @@
 
 ```bash
 # 克隆项目
-git clone https://github.com/your-username/ron-ai-agent-frontend.git
+git clone https://github.com/ReganQing/ron-ai-agent-frontend.git
 cd ron-ai-agent-frontend
 
 # 安装依赖
@@ -235,46 +235,55 @@ ron-ai-agent-frontend/
 │   ├── assets/              # 静态资源
 │   ├── components/          # Vue 组件
 │   │   ├── chat/           # 聊天相关组件
-│   │   │   ├── ChatMessages.vue
-│   │   │   ├── MessageInput.vue
-│   │   │   ├── MessageBubble.vue
-│   │   │   ├── SessionManager.vue
-│   │   │   ├── VoiceControls.vue
-│   │   │   └── TypewriterMessage.vue
+│   │   │   ├── ChatMessages.vue       # 消息列表
+│   │   │   ├── MessageInput.vue       # 消息输入框
+│   │   │   ├── MessageBubble.vue      # 消息气泡
+│   │   │   ├── SessionManager.vue     # 会话管理
+│   │   │   ├── VoiceControls.vue      # 语音控制
+│   │   │   ├── VoiceSettings.vue      # 语音设置
+│   │   │   └── TypewriterMessage.vue  # 打字机效果
 │   │   ├── ui/             # 通用 UI 组件
-│   │   │   ├── AppHeader.vue
-│   │   │   ├── AppSidebar.vue
-│   │   │   ├── BaseButton.vue
-│   │   │   ├── BaseCard.vue
-│   │   │   ├── BaseInput.vue
-│   │   │   ├── BaseModal.vue
-│   │   │   └── ...
+│   │   │   ├── AppHeader.vue          # 顶部导航
+│   │   │   ├── AppSidebar.vue         # 侧边栏
+│   │   │   ├── BaseButton.vue         # 按钮组件
+│   │   │   ├── BaseCard.vue           # 卡片组件
+│   │   │   ├── BaseInput.vue          # 输入框组件
+│   │   │   ├── BaseModal.vue          # 模态框组件
+│   │   │   ├── BaseIcon.vue           # 图标组件
+│   │   │   ├── BaseTooltip.vue        # 提示组件
+│   │   │   ├── AnimatedBackground.vue # 动画背景
+│   │   │   ├── KeyboardShortcuts.vue  # 键盘快捷键
+│   │   │   ├── LoadingOverlay.vue     # 加载遮罩
+│   │   │   ├── ModalContainer.vue     # 模态框容器
+│   │   │   └── NotificationContainer.vue # 通知容器
 │   │   └── 3d/             # Three.js 3D 组件
-│   │       └── ThreeBackground.vue
-│   ├── composables/        # 组合式 API
+│   │       └── ThreeBackground.vue    # 3D 粒子背景
+│   ├── composables/        # 组合式 API (useChat 等)
 │   ├── services/           # 服务层
-│   │   ├── chat-client.ts         # 统一聊天客户端
-│   │   ├── sse-manager.ts         # SSE 管理器
-│   │   ├── http-client.ts         # HTTP 客户端
-│   │   └── ...
+│   │   ├── chat-client.ts            # 统一聊天客户端
+│   │   ├── sse-manager.ts            # SSE 管理器
+│   │   └── http-client.ts            # HTTP 客户端
 │   ├── stores/             # Pinia 状态管理
-│   │   ├── chat-store.ts          # 聊天状态
-│   │   ├── ui-store.ts            # UI 状态
-│   │   └── settings-store.ts      # 设置状态
+│   │   ├── chat-store.ts             # 聊天状态
+│   │   ├── ui-store.ts               # UI 状态
+│   │   ├── settings-store.ts         # 设置状态
+│   │   ├── conversation-store.ts     # 对话状态
+│   │   ├── message-store.ts          # 消息状态
+│   │   ├── streaming-store.ts        # 流式响应状态
+│   │   └── persistence-store.ts      # 持久化状态
 │   ├── types/              # TypeScript 类型定义
-│   ├── utils/              # 工具函数
+│   ├── utils/              # 工具函数和常量
+│   ├── router/             # 路由配置
 │   ├── views/              # 页面视图
-│   │   ├── HomeView.vue
-│   │   ├── ChatView.vue
-│   │   ├── SettingsView.vue
-│   │   └── AboutView.vue
+│   │   ├── HomeView.vue              # 首页
+│   │   ├── ChatView.vue              # 聊天页
+│   │   ├── SettingsView.vue          # 设置页
+│   │   ├── AboutView.vue             # 关于页
+│   │   └── NotFoundView.vue          # 404 页面
 │   ├── App.vue             # 根组件
 │   └── main.ts             # 入口文件
 ├── public/                 # 公共静态资源
 ├── md/                     # 项目文档
-├── tests/                  # 测试文件
-├── .eslintrc.cjs          # ESLint 配置
-├── .gitignore             # Git 忽略文件
 ├── CLAUDE.md              # Claude Code 指导文档
 ├── DESIGN_SYSTEM.md       # 设计系统文档
 ├── index.html             # HTML 模板
@@ -458,9 +467,7 @@ export const API_ENDPOINTS = {
 
 ## 📮 联系方式
 
-- **项目主页**: [https://github.com/your-username/ron-ai-agent-frontend](https://github.com/your-username/ron-ai-agent-frontend)
-- **问题反馈**: [Issues](https://github.com/your-username/ron-ai-agent-frontend/issues)
-- **功能建议**: [Discussions](https://github.com/your-username/ron-ai-agent-frontend/discussions)
+- **项目主页**: [https://github.com/ReganQing/ron-ai-agent-frontend](https://github.com/ReganQing/ron-ai-agent-frontend)
 
 ---
 
